@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { retry, startRun, step } from "../game/core";
 import { usePageHidden } from "../hooks/usePageHidden";
 import type { RunState } from "../game/types";
@@ -6,7 +6,7 @@ import type { ChapterOneBridge, useChapterOneSave } from "./useChapterOneSave";
 
 /** Steps the saved run forward, one judgment per finished animation. */
 export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>, bridge: ChapterOneBridge) {
-  const { stateRef, commit, settled, conflict, conflictRef } = save;
+  const { stateRef, commit, settled } = save;
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
   const hidden = usePageHidden();
@@ -18,8 +18,6 @@ export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>
   const stepMode = useRef(false);
   const presentedClears = useRef(new Set<string>());
 
-  useEffect(() => { if (conflict) setPaused(true); }, [conflict]);
-
   const presentCleared = useCallback((completed: RunState) => {
     if (completed.phase !== "cleared" || presentedClears.current.has(completed.id)) return;
     presentedClears.current.add(completed.id);
@@ -28,7 +26,6 @@ export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>
 
   const playNext = useCallback(async () => {
     await settled();
-    if (conflictRef.current) return false;
     const current = stateRef.current;
     const next = step(current);
     if (next === current || !(await commit(next))) {
@@ -39,7 +36,7 @@ export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>
     setAnimating(acted);
     if (!acted) presentCleared(next);
     return true;
-  }, [commit, conflictRef, presentCleared, settled, stateRef]);
+  }, [commit, presentCleared, settled, stateRef]);
 
   const onPlaybackEnd = useCallback(async () => {
     if (stateRef.current.phase !== "running") {

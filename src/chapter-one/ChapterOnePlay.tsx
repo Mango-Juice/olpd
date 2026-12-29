@@ -46,7 +46,7 @@ type Popup = "settings" | "new" | "share" | "storage" | "history";
 /** Chapter 1: the prologue, then six rooms sharing one notebook. */
 export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
   const save = useChapterOneSave(bridge);
-  const { resumed, state, stateRef, settings, settingsRef, best, storageError, conflict, conflictRef, commit } = save;
+  const { resumed, state, stateRef, settings, settingsRef, best, storageError, commit } = save;
   const playback = useChapterOnePlayback(save, bridge);
   const { started, paused, hidden, animating, atEntrance, awaitingNext } = playback;
   const [showStory, setShowStory] = useState(!resumed || bridge.startWithStory === true);
@@ -59,7 +59,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
   const busy = useRef(false);
 
   useEffect(() => setAudioMuted(settings.muted), [settings.muted]);
-  const musicPlaying = started && state.phase !== "cleared" && !paused && !popup && !hidden && !conflict;
+  const musicPlaying = started && state.phase !== "cleared" && !paused && !popup && !hidden;
   useStageMusic(MEMORY_DUNGEON_STAGE_ID, musicPlaying, state.room >= roomsForRun(state).length - 1 ? "climax" : "main");
 
   /**
@@ -67,7 +67,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
    * Starting the game and submitting a line do not pass through here.
    */
   const exclusively = async (action: () => Promise<boolean | void>) => {
-    if (busy.current || conflictRef.current) return false;
+    if (busy.current) return false;
     busy.current = true;
     try {
       return (await action()) === true;
@@ -86,7 +86,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
     contextKey: `${state.id}:${state.phase}:${state.room}:${state.deaths}:${state.instructions.length}`,
     maxLength: CONFIG.maxInstructionLength,
     timeoutMs: CONFIG.requestTimeoutMs,
-    blocked: !state.canWrite || conflict,
+    blocked: !state.canWrite,
     interpret: interpretChapterLine,
     execute: async (value, text) => {
       if (!(await commit(addInstruction(stateRef.current, text, value)))) return false;
@@ -97,10 +97,6 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
     },
     onStart: unlockAudio,
   });
-  const { cancel: cancelCommand } = command;
-  useEffect(() => {
-    if (conflict) cancelCommand();
-  }, [cancelCommand, conflict]);
 
   const cancelInterpretation = () => {
     command.cancel();
@@ -175,7 +171,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
   const contactHint = started && !animating ? chapterOneContactHint(state) : null;
   const learningHint = started ? chapterOneLearningHint(state, displayedRoom) : null;
   const resting = started && !animating && (phase === "ready" || phase === "dead");
-  const canReorder = resting && !command.pending && !conflict;
+  const canReorder = resting && !command.pending;
   const shownEvents = animating && !awaitingNext ? state.events.slice(0, -1) : state.events;
   const besideSidePath = OBSERVATIONS[event?.observation ?? observation.id].sidePath && !atEntrance;
 
@@ -205,15 +201,6 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
         }
       />
       <PlayIntro />
-      {conflict && (
-        <div className="banner" role="alert">
-          다른 탭에서 기록이 바뀌어 이 탭을 멈췄어요. 최신 기록을 불러오면
-          이어갈 수 있어요.{" "}
-          <button className="secondary" onClick={() => location.reload()}>
-            최신 기록 불러오기
-          </button>
-        </div>
-      )}
       {storageError && (
         <div className="banner" role="alert">
           {storageError}{" "}
@@ -223,7 +210,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
         </div>
       )}
       {showStory && !started ? (
-        <StoryPrologue onRead={() => void begin()} onSkip={() => void begin()} disabled={conflict} />
+        <StoryPrologue onRead={() => void begin()} onSkip={() => void begin()} />
       ) : (
         <PlayLayout>
           <section className="game-panel" aria-label="던전 플레이">
@@ -237,7 +224,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
                   observation={observation}
                   event={started && !stopped ? event : null}
                   phase={started ? phase : "title"}
-                  paused={paused || hidden || conflict || !!popup}
+                  paused={paused || hidden || !!popup}
                   reducedMotion={settings.reducedMotion}
                   onPlaybackEnd={playback.onPlaybackEnd}
                   onSceneModeChange={(mode) => playback.setAtEntrance(mode === "entrance")}
@@ -252,7 +239,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
               )}
               {!started && (
                 <div className="title-start">
-                  <button className="primary" onClick={begin} disabled={conflict}>
+                  <button className="primary" onClick={begin}>
                     {!resumed ? "첫 번째 한 줄 남기기" : fromSharedLink ? "새 모험 시작" : "모험 이어하기"}{" "}
                     <span>→</span>
                   </button>
@@ -303,7 +290,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
                   onCancel={command.cancel}
                   pending={command.pending}
                   error={command.error}
-                  disabled={conflict}
+                 
                   maxLength={CONFIG.maxInstructionLength}
                   label="이번 생에서 남길 한 줄"
                   placeholder={state.instructions.length === 0 ? "앞으로 전진해" : "이럴 때는, 이렇게 해줘…"}
@@ -312,10 +299,10 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
               </>
             )}
             {resting && (state.instructions.length > 0 || state.deaths > 0) && (
-              <PlayLaunchControls dead={phase === "dead"} canWrite={state.canWrite} disabled={command.pending || conflict} onLaunch={launch} />
+              <PlayLaunchControls dead={phase === "dead"} canWrite={state.canWrite} disabled={command.pending} onLaunch={launch} />
             )}
             {started && !animating && phase === "blocked" && (
-              <button className="primary wide" onClick={() => void commit(abandon(stateRef.current))} disabled={conflict}>
+              <button className="primary wide" onClick={() => void commit(abandon(stateRef.current))}>
                 부활하고 · +1데스
               </button>
             )}
@@ -359,7 +346,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
           />
         </PlayLayout>
       )}
-      <PlayFooter onRestart={() => setPopup("new")} disabled={command.pending || conflict} />
+      <PlayFooter onRestart={() => setPopup("new")} disabled={command.pending} />
       {popup === "history" && <EventHistoryDialog events={shownEvents} onClose={() => setPopup(null)} />}
       {popup === "settings" && (
         <PlaySettingsDialog
@@ -371,7 +358,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
         />
       )}
       {popup === "new" && (
-        <PlayRestartDialog firstChapter onRestart={() => void startOver()} disabled={command.pending || conflict} onClose={() => setPopup(null)} />
+        <PlayRestartDialog firstChapter onRestart={() => void startOver()} disabled={command.pending} onClose={() => setPopup(null)} />
       )}
       {popup === "storage" && (
         <StorageDialog

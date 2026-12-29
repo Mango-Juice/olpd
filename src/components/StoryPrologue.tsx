@@ -6,11 +6,9 @@ import "./StoryPrologue.css";
 export function StoryPrologue({
   onRead,
   onSkip,
-  disabled,
 }: {
   onRead: () => void;
   onSkip: () => void;
-  disabled: boolean;
 }) {
   return (
     <section className="story-prologue" aria-labelledby="chapter-story-title">
@@ -31,10 +29,10 @@ export function StoryPrologue({
           넘어져도 메모는 남고, 다음 출발에 다시 적용됩니다.
         </p>
         <div className="action-row">
-          <button type="button" className="primary" disabled={disabled} onClick={onRead}>
+          <button type="button" className="primary" onClick={onRead}>
             첫 문을 향해 <span>→</span>
           </button>
-          <button type="button" className="subtle" disabled={disabled} onClick={onSkip}>
+          <button type="button" className="subtle" onClick={onSkip}>
             이야기 SKIP
           </button>
         </div>
