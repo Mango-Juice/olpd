@@ -121,9 +121,13 @@ export function approachPlatform(attempt: Attempt, body: SpatialBody): ActionRes
   return jumpOnto(attempt, body, action.verb === 'board');
 }
 
-export function jumpOnto(attempt: Attempt, body: SpatialBody, ride = false, tooHighTrace?: SpatialMotion): ActionResult {
+export function jumpOnto(attempt: Attempt, body: SpatialBody, ride = false, blockedTrace?: SpatialMotion): ActionResult {
   const { world, scene, actor, target } = attempt;
-  if (bodyTop(target, body) - actor.location.y > JUMP_HEIGHT + EPS) return result(world, 'blocked', '오를 수 있는 높이를 넘어요.', tooHighTrace);
+  if (bodyTop(target, body) - actor.location.y > JUMP_HEIGHT + EPS) return result(world, 'blocked', '오를 수 있는 높이를 넘어요.', blockedTrace);
+  // An actor can walk away from a long object while still holding it.
+  if (Math.hypot(target.location.x - actor.location.x, depthOf(target.location) - depthOf(actor.location)) > JUMP_RANGE) {
+    return result(world, 'blocked', '오를 수 있는 거리를 넘어요.', blockedTrace);
+  }
   const arc = jumpArc(world, scene, actor, target.location.x, depthOf(target.location), target.id);
   const trace = motion(actor, 'jump', arc.points, target.id, arc.hit);
   if (arc.hit) return stoppedBy(world, arc.hit, trace);

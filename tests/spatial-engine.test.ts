@@ -315,6 +315,16 @@ describe('handling rules', () => {
     expect(play.entity('bench').parent).toBe(outcome === 'done' ? 'gap' : null);
   });
 
+  it('cannot climb a held bench after walking out of jumping range', () => {
+    const play = inScene({ entities: [item('bench', 1), makeEntity('mark', 'mark', '02-test', 6)],
+      bodies: [{ entity: 'bench', width: 1.2, height: 0.2, kind: 'solid', support: true, active: { kind: 'property', entity: 'bench', property: 'set', value: true } }],
+      interactions: [{ kind: 'movable', entity: 'bench', joint: true }] });
+    play.do('hold', 'bench');
+    expect(play.do('move', 'mark')).toBe('done');
+    expect(play.hero().holding).toBe('bench');
+    expect(play.do('climb', 'bench')).toBe('blocked');
+  });
+
   it('dismounts a transport where it stands', () => {
     const play = inScene({ entities: [makeEntity('boat', 'boat', '02-test', 0.5)],
       bodies: [{ entity: 'boat', width: 1.2, height: 0.2, kind: 'solid', support: true }],
