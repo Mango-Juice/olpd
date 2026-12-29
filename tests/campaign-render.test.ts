@@ -58,4 +58,11 @@ describe("campaign scene layout", () => {
     // Bridges and gaps are part of the terrain; only their names are drawn.
     expect(missing.filter((item) => !/ (bridge|gap)$/.test(item))).toEqual([]);
   });
+
+  it("can draw the objects at a chapter entrance without a body, as the start of a revive does", () => {
+    const missing = SPATIAL_STAGES.flatMap((stage) => Object.values(stage.segments[0].enter(null).entities))
+      .map((entity) => String(entity.properties.kind)).filter((kind) => !SHAPES[kind]);
+    // These have never had a shape: they are only named until their body appears.
+    expect(missing).toEqual(["rail", "bridge", "gap"]);
+  });
 });
