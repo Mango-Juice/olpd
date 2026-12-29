@@ -747,5 +747,5 @@ export function createSpatialStage(chapter: SpatialChapterDefinition): CampaignS
     advance: (world) => advanceSpatialWorld(world, chapter),
     complete: (world) => scene.goals.every((condition) => spatialCondition(world, condition)),
   }));
-  return { id: chapter.id, title: chapter.title, objective: chapter.objective, contentRevision: 'spatial-v1', segments, practice: segments[0], story: chapter.story };
+  return { id: chapter.id, title: chapter.title, objective: chapter.objective, contentRevision: 'spatial-v1', segments, story: chapter.story };
 }

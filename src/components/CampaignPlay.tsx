@@ -1,6 +1,6 @@
 import { PlayFooter } from "./PlayFooter";
 import { useEffect, useRef, useState } from "react";
-import { allStageSegments, stageDynamics, type CampaignStageDefinition } from "../campaign/level";
+import { stageDynamics, type CampaignStageDefinition } from "../campaign/level";
 import {
   acknowledgePresentation, advanceStage, resumeConsumedRules, abandonStage, departStage, retryStage,
   writeStageProgram, deleteStageProgram, moveStageProgram, placeStageProgram, type StageRun,
@@ -82,7 +82,7 @@ export function CampaignPlay({ run, stage, settings, onCommit, interpret, onRoad
   const stepMode = useRef(sceneByScene);
   live.current = run;
   stepMode.current = sceneByScene;
-  const displayedSegments = allStageSegments(stage);
+  const displayedSegments = stage.segments;
   const presentation = run.presentation;
   const lastPresentation = run.presentationHistory.at(-1);
   const settledPresentation = !presentation && lastPresentation && ["death", "blocked", "cleared"].includes(lastPresentation.outcome)

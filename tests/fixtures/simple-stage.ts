@@ -42,6 +42,9 @@ export function executeSimple(source: WorldState, command: PhysicalAction, walkS
   }
 }
 
+/** One tick passes and nothing else changes. */
+export const stillWorld = (world: WorldState) => ({ world: { ...world, tick: world.tick + 1 }, events: [], canChange: false });
+
 export const SIMPLE_SEGMENT: SegmentDefinition = {
   id: "02-1", title: "연습 구간", goal: "발판까지 가기", description: "코르크 상자와 발판", hints: ["하나", "둘", "셋"],
   enter: () => makeWorld(2, "02-1", [
@@ -50,12 +53,12 @@ export const SIMPLE_SEGMENT: SegmentDefinition = {
     makeEntity("platform", "건너편 발판", "02-1", 6),
   ]),
   execute: executeSimple,
-  advance: (world) => ({ world: { ...world, tick: world.tick + 1 }, events: [], canChange: false }),
+  advance: stillWorld,
   complete: (world) => world.actors.hero.location.x === world.entities.platform.location.x,
 };
 
 export const SIMPLE_STAGE: CampaignStageDefinition = {
-  id: 2, title: "연습 장", contentRevision: "shared-v1", practice: SIMPLE_SEGMENT,
+  id: 2, title: "연습 장", contentRevision: "shared-v1",
   segments: Array.from({ length: 5 }, (_, index) => ({ ...SIMPLE_SEGMENT, id: `02-${index + 1}` })),
   story: { afterSegment: "02-1", object: "platform", text: "" },
 };

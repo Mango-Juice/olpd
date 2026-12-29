@@ -64,6 +64,14 @@ afterEach(() => {
 });
 
 describe("campaign service request boundary", () => {
+  it("names a repeated entity id after the first scene that uses it", () => {
+    const tower = resolveStage(9)!;
+    const world = tower.segments.find((segment) => segment.id === "09-v2-4")!.enter(null);
+    const { world: known } = campaignContext({ ...validRequest(), stageId: 9, world });
+    expect(known.entities.stairs.name).toBe(tower.segments[0].enter(null).entities.stairs.name);
+    expect(known.entities.stairs.name).not.toBe(world.entities.stairs.name);
+  });
+
   it("keeps the gravity an actor reached mid-scene but no other claimed capability", () => {
     const garden = resolveStage(5)!;
     const world = garden.segments[0].enter(null);

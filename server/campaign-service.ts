@@ -4,7 +4,7 @@ import { ApiError } from "./errors.js";
 import { enforceRateLimit } from "./rate-limit.js";
 import { parseWorldState } from "../src/campaign/run-validation.js";
 import { resolveStage } from "../src/campaign/registry.js";
-import { allStageSegments, type CampaignStageDefinition } from "../src/campaign/level.js";
+import { segmentsByNaming, type CampaignStageDefinition } from "../src/campaign/level.js";
 import type { Actor, Entity, WorldState } from "../src/campaign/types.js";
 import type { StageId } from "../src/campaign/types.js";
 
@@ -25,8 +25,9 @@ export function campaignContext(body: unknown, stageResolver: CampaignStageResol
   const world = parseWorldState(request.world);
   const stage = stageResolver(request.stageId);
   if (!world || !stage || world.stageId !== request.stageId || world.attempt !== request.attempt) throw new ApiError(400, "input", "현재 장의 세계 상태를 확인하지 못했어요.");
-  const segments = [...allStageSegments(stage), stage.practice];
-  if (!segments.some((segment) => segment.id === world.segmentId)) throw new ApiError(400, "input", "현재 장에 없는 구간이에요.");
+  const segments = segmentsByNaming(stage);
+  const current = segments.find((segment) => segment.id === world.segmentId);
+  if (!current) throw new ApiError(400, "input", "현재 장에 없는 구간이에요.");
   const catalog = new Map<string, Entity>();
   const actorCatalog = new Map<string, Actor>();
   for (const segment of segments) {
@@ -45,37 +46,17 @@ export function campaignContext(body: unknown, stageResolver: CampaignStageResol
     entity.reach = known.reach;
     if (known.publicKind) entity.publicKind = known.publicKind;
     else delete entity.publicKind;
-    if (known.propertyOptions) entity.propertyOptions = structuredClone(known.propertyOptions);
-    else delete entity.propertyOptions;
-    if (known.properties.kind === "room-gravity-marker" && known.properties.fixedGravity === true) {
-      entity.properties.gravity = known.properties.gravity;
-      entity.properties.fixedGravity = true;
-      entity.properties.kind = known.properties.kind;
-    }
+    delete entity.propertyOptions;
   }
+  const sceneActors = current.enter(null).actors;
   for (const [id, actor] of Object.entries(world.actors)) {
-    const known = actorCatalog.get(id);
+    const known = sceneActors[id] ?? actorCatalog.get(id);
     if (!known) throw new ApiError(400, "input", "현재 장에 없는 주체예요.");
-    const sceneActor = segments.find((segment) => segment.id === world.segmentId)?.enter(null).actors[id];
-    if (/^\d{2}-v2-\d+$/.test(world.segmentId) && sceneActor) {
-      // Gravity is visible actor orientation in the compact garden, not a fifth
-      // clickable rules marker. Crossing its arch may change it during a scene.
-      const gravity = actor.capabilities.find((capability) => capability.startsWith("gravity:"));
-      actor.capabilities = [...sceneActor.capabilities];
-      if (stage.id === 5 && gravity && ["gravity:up", "gravity:down", "gravity:normal"].includes(gravity)) {
-        actor.capabilities = [...actor.capabilities.filter((capability) => !capability.startsWith("gravity:")), gravity];
-      }
-      continue;
-    }
+    // Gravity is visible actor orientation: crossing the garden arch changes it during a scene.
+    const gravity = actor.capabilities.find((capability) => capability.startsWith("gravity:"));
     actor.capabilities = [...known.capabilities];
-    // Gravity is fixed per public room, but changes when the actor crosses rooms.
-    // The last catalog snapshot must not reset a moving actor to its spawn gravity.
-    if (actor.capabilities.some((capability) => capability.startsWith("gravity:"))) {
-      const marker = [...catalog.values()].find((entity) => entity.location.region === actor.location.region
-        && entity.properties.kind === "room-gravity-marker" && entity.properties.fixedGravity === true);
-      const gravity = marker?.properties.gravity;
-      if (typeof gravity !== "string" || !["normal", "down", "up", "left", "right"].includes(gravity)) throw new ApiError(400, "input", "현재 방의 중력을 확인하지 못했어요.");
-      actor.capabilities = [...actor.capabilities.filter((capability) => !capability.startsWith("gravity:")), `gravity:${gravity}`];
+    if (stage.id === 5 && gravity && ["gravity:up", "gravity:down", "gravity:normal"].includes(gravity)) {
+      actor.capabilities = [...actor.capabilities.filter((capability) => !capability.startsWith("gravity:")), gravity];
     }
   }
   // Old-attempt observations cannot become current knowledge in a provider request.

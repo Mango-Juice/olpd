@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { makeEntity, makeWorld, stillWorld, stageDynamics } from "../src/campaign/level";
+import { makeEntity, makeWorld, stageDynamics } from "../src/campaign/level";
+import { stillWorld } from "./fixtures/simple-stage";
 import { parseStageRun } from "../src/campaign/run-validation";
 import { acknowledgePresentation, advanceStage, createCampaignRun, createStageRun, departStage, retryStage, writeStageProgram, type StageDynamics, type StageRun } from "../src/campaign/run";
 import { SPATIAL_EARLY_STAGES } from "../src/campaign/spatial/early";
@@ -74,7 +75,6 @@ describe("repeated commands without physical progress", () => {
       advance: stillWorld,
       segmentComplete: () => false,
       nextSegment: () => null,
-      sealAfter: () => null,
     };
     let run = departStage(writeStageProgram(createStageRun("moving-box", initial), boxProgram));
     for (let index = 0; index < 8; index++) {
@@ -100,7 +100,6 @@ describe("repeated commands without physical progress", () => {
       advance: stillWorld,
       segmentComplete: () => false,
       nextSegment: () => null,
-      sealAfter: () => null,
     };
     let run = departStage(writeStageProgram(createStageRun("procedure", initial), program));
     for (let index = 0; index < 8; index++) {
@@ -120,7 +119,6 @@ describe("repeated commands without physical progress", () => {
       advance: (world) => ({ world: { ...world, tick: world.tick + 1 }, events: [], canChange: true, waitKey: String(world.tick % 2) }),
       segmentComplete: () => false,
       nextSegment: () => null,
-      sealAfter: () => null,
     };
     let run = departStage(writeStageProgram(createStageRun("clock", initial), boxProgram));
     for (let index = 0; index < 8; index++) {

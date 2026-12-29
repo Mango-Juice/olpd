@@ -12,7 +12,7 @@ import type { WorldState } from "../src/campaign/types.ts";
 const resolveQaStage: typeof resolveStage = (id) => id === SIMPLE_STAGE.id ? SIMPLE_STAGE : resolveStage(id);
 
 function qaRequest(stage = resolveStage(7)!) {
-  const world = stage.practice.enter(null);
+  const world = stage.segments[0].enter(null);
   return {
     text: "인형을 발판에 올려",
     stageId: stage.id,

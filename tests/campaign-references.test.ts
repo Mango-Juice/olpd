@@ -103,7 +103,6 @@ describe("runtime entity references", () => {
       advance: (world) => ({ world, events: [], canChange: false }),
       segmentComplete: () => false,
       nextSegment: () => null,
-      sealAfter: () => null,
     };
     let run = departStage(writeStageProgram(createStageRun("reference-rewind", initial), program(body)));
     run = advanceStage(run, dynamics);

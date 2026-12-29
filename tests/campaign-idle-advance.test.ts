@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { makeEntity, makeWorld, stageDynamics, stillWorld, type CampaignStageDefinition, type SegmentDefinition } from "../src/campaign/level";
+import { makeEntity, makeWorld, stageDynamics, type CampaignStageDefinition, type SegmentDefinition } from "../src/campaign/level";
+import { stillWorld } from "./fixtures/simple-stage";
 import { writeProgram } from "../src/campaign/notebook";
 import { createCursor } from "../src/campaign/program";
 import { acknowledgePresentation, advanceStage, createStageRun, departStage, type StageDynamics, type StageRun } from "../src/campaign/run";
@@ -28,7 +29,6 @@ function dynamics(patch: Partial<StageDynamics> = {}): StageDynamics {
     advance: stillWorld,
     segmentComplete: () => false,
     nextSegment: () => null,
-    sealAfter: () => null,
     ...patch,
   };
 }
@@ -38,13 +38,12 @@ function withProgram(run: StageRun, instruction: InstructionProgram): StageRun {
 }
 
 describe("explicit campaign movement", () => {
-  it("does not call authored idle metadata or advance the world without a command", () => {
-    let idleCalls = 0;
+  it("does not advance the world without a command", () => {
     let environmentCalls = 0;
     const segment: SegmentDefinition = {
       id: "02-idle", title: "열린 길", goal: "출구로 가기", description: "문이 열려 있다.", hints: ["하나", "둘", "셋"],
       enter: () => fixtureWorld(),
-      idleAction: () => { idleCalls++; return action("move", "exit"); },
+      execute: () => { throw new Error("no command was written"); },
       advance: (world) => {
         environmentCalls++;
         const next = structuredClone(world);
@@ -54,7 +53,7 @@ describe("explicit campaign movement", () => {
       },
       complete: (world) => world.actors.hero.location.x === world.entities.exit.location.x,
     };
-    const stage: CampaignStageDefinition = { id: 2, title: "fixture", segments: [segment], practice: { ...segment, id: "02-practice" }, story: { afterSegment: "02-idle", object: "exit", text: "" } };
+    const stage: CampaignStageDefinition = { id: 2, title: "fixture", contentRevision: "shared-v1", segments: [segment], story: { afterSegment: "02-idle", object: "exit", text: "" } };
     const initial = started(segment.enter(null));
     const result = advanceStage(initial, stageDynamics(stage));
     expect(result.phase).toBe("blocked");
@@ -62,7 +61,6 @@ describe("explicit campaign movement", () => {
     expect(result.notebook.deaths).toBe(0);
     expect(result.events).toHaveLength(1);
     expect(result.events[0]).toMatchObject({ instructionId: null, actor: null, outcome: "blocked" });
-    expect(idleCalls).toBe(0);
     expect(environmentCalls).toBe(0);
   });
 

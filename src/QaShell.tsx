@@ -4,7 +4,6 @@ import App from "./App";
 import { StageRoadmap } from "./components/StageRoadmap";
 import type { CampaignState } from "./campaign/progress";
 import { CampaignPlay } from "./components/CampaignPlay";
-import { allStageSegments } from "./campaign/level";
 import { STAGES } from "./campaign/catalog";
 import { campaignAuthority, type CampaignStoredRun } from "./campaign/authority";
 import { resolveStage } from "./campaign/registry";
@@ -83,7 +82,7 @@ export default function QaShell() {
   function jumpToSegment(segmentId: string) {
     if (current?.run.kind !== "world" || selected === null) return;
     const stage = qaStage(current.run.run.stageId);
-    const segment = stage && allStageSegments(stage).find((item) => item.id === segmentId);
+    const segment = stage && stage.segments.find((item) => item.id === segmentId);
     if (!stage || !segment) return;
     const world = segment.enter(null);
     const fresh = createStageRun(crypto.randomUUID(), world, stage.contentRevision);
@@ -101,7 +100,7 @@ export default function QaShell() {
     const stage = qaStage(current.run.run.stageId)!;
     const displayed = current.run.run;
     content = <><label className="qa-segment-picker">스테이지 바로 확인 <select aria-label="QA 스테이지 선택" value={current.run.run.world.segmentId} onChange={(event) => jumpToSegment(event.target.value)}>
-      {allStageSegments(stage).map((segment, index) => <option key={segment.id} value={segment.id}>{stage.id}-{index + 1} · {segment.title}</option>)}
+      {stage.segments.map((segment, index) => <option key={segment.id} value={segment.id}>{stage.id}-{index + 1} · {segment.title}</option>)}
     </select></label><CampaignPlay key={displayed.id} run={displayed} stage={stage}
       settings={settings} onSettingsChange={setSettings} interpret={interpret}
       onCommit={async (next) => {

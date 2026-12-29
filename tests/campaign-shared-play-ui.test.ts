@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { makeEntity, makeWorld, stillWorld, type CampaignStageDefinition } from "../src/campaign/level";
+import { makeEntity, makeWorld, type CampaignStageDefinition } from "../src/campaign/level";
+import { executeSimple, stillWorld } from "./fixtures/simple-stage";
 import { createStageRun } from "../src/campaign/run";
 import type { InstructionProgram } from "../src/campaign/types";
 import { CampaignPlay } from "../src/components/CampaignPlay";
@@ -19,6 +20,7 @@ const segment: CampaignStageDefinition["segments"][number] = {
   hints: ["상자를 보세요.", "문 앞 공간을 보세요.", "상자를 돌문 앞으로 옮겨 줘."],
   scene: { floors: [{ from: 0, to: 10, y: 0 }] },
   enter: () => structuredClone(world),
+  execute: executeSimple,
   advance: stillWorld,
   complete: () => false,
 };
@@ -29,7 +31,6 @@ const stage: CampaignStageDefinition = {
   objective: "편지를 가지고 회랑을 건너야 해요.",
   contentRevision: "shared-v1",
   segments: [segment],
-  practice: segment,
   story: { afterSegment: "never", object: "crate", text: "이야기" },
 };
 

@@ -193,8 +193,8 @@ const theatre: SpatialSceneDefinition[] = [
 ];
 
 export const SPATIAL_MIDDLE_DEFINITIONS: readonly SpatialChapterDefinition[] = [
-  { id: 5, title: '뒤집힌 정원', objective: '익숙한 행동에 짧은 예외', scenes: garden, story: { afterSegment: '05-v2-6', object: '동행 자리의 벽화', text: '화분은 거꾸로 자라도, 곁에 있던 자리는 그대로다.' } },
-  { id: 6, title: '등불 보관소', objective: '놓고 다시 챙긴다', scenes: storehouse, story: { afterSegment: '06-v2-6', object: '두 사람 몫의 낡은 찻잔', text: '하나는 늘 돌아올 사람 몫으로 비워 두었다.' } },
-  { id: 7, title: '평형 인형극장', objective: '등지기와 한 역할씩', scenes: theatre, story: { afterSegment: '07-v2-6', object: '두 인형의 그림자극', text: '한 손이 막을 들면, 다른 손은 길을 건넜다.' } },
+  { id: 5, title: '뒤집힌 정원', objective: '뒤집힌 정원을 지나 다음 문을 찾아요.', scenes: garden, story: { afterSegment: '05-v2-6', object: '동행 자리의 벽화', text: '화분은 거꾸로 자라도, 곁에 있던 자리는 그대로다.' } },
+  { id: 6, title: '등불 보관소', objective: '등불을 챙겨 어두운 보관소를 빠져나가요.', scenes: storehouse, story: { afterSegment: '06-v2-6', object: '두 사람 몫의 낡은 찻잔', text: '하나는 늘 돌아올 사람 몫으로 비워 두었다.' } },
+  { id: 7, title: '평형 인형극장', objective: '등지기와 함께 극장을 빠져나가야 해요.', scenes: theatre, story: { afterSegment: '07-v2-6', object: '두 인형의 그림자극', text: '한 손이 막을 들면, 다른 손은 길을 건넜다.' } },
 ];
 export const SPATIAL_MIDDLE_STAGES: readonly CampaignStageDefinition[] = SPATIAL_MIDDLE_DEFINITIONS.map(createSpatialStage);

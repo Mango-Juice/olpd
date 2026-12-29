@@ -93,7 +93,7 @@ export function createCampaignRun(id: string, stage: CampaignStageDefinition): S
   const first = stage.segments[0];
   if (!first) throw new Error("시작할 구간이 없어요.");
   const initial = first.enter(null);
-  return createStageRun(id, initial, stage.contentRevision ?? "shared-v1");
+  return createStageRun(id, initial, stage.contentRevision);
 }
 export function departStage(run: StageRun): StageRun {
   if (run.phase !== "bookmark") return run;
@@ -182,7 +182,7 @@ export function acknowledgePresentation(run: StageRun): StageRun {
   return run.presentation ? { ...run, revision: run.revision + 1, presentation: null } : run;
 }
 /** Returns after a death to the chapter entrance. The unused writing chance expires. */
-export function rewindStage(run: StageRun): StageRun {
+export function retryStage(run: StageRun): StageRun {
   if (run.phase !== "failed") return run;
   const before = structuredClone(run.world);
   const world = structuredClone(run.checkpoint);
@@ -213,8 +213,6 @@ export function rewindStage(run: StageRun): StageRun {
     presentationHistory: [...run.presentationHistory, presentation],
   };
 }
-
-export const retryStage = rewindStage;
 
 /** A blocked run yields a writing chance only after accepting one death. */
 export function abandonStage(run: StageRun): StageRun {
@@ -259,8 +257,6 @@ export interface StageDynamics {
   /** Physical goal predicates inspect the actual world, never a solution string or AI verdict. */
   segmentComplete: (world: WorldState) => boolean;
   nextSegment: (world: WorldState) => WorldState | null;
-  /** Optional narrative seal marker; never changes the entrance respawn point. */
-  sealAfter: (segmentId: string) => number | null;
 }
 /** Resume only old exhausted-notebook stops; physical blocks and history stay intact. */
 export function resumeConsumedRules(run: StageRun): StageRun {
@@ -397,7 +393,6 @@ export function advanceStage(run: StageRun, dynamics: StageDynamics): StageRun {
   let execution = phase === "failed" || phase === "blocked" || phase === "cleared" ? createExecution() : scheduled.execution;
   let nextWorld = world;
   let clearedSegments = run.clearedSegments;
-  let seal = run.seal;
   if (completedSegmentId) {
     clearedSegments = [...run.clearedSegments, completedSegmentId];
     if (following) {
@@ -406,7 +401,6 @@ export function advanceStage(run: StageRun, dynamics: StageDynamics): StageRun {
       phase = "running";
       statusReason = null;
       waitingStates = [];
-      seal = dynamics.sealAfter(completedSegmentId) ?? seal;
     }
   }
   return {
@@ -421,7 +415,6 @@ export function advanceStage(run: StageRun, dynamics: StageDynamics): StageRun {
     notebook,
     events: [...run.events, ...events],
     clearedSegments,
-    seal,
     history: {
       ...run.history,
       entries: [...run.history.entries, {

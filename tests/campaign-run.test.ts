@@ -37,7 +37,6 @@ function dynamics(outcome: "done" | "blocked" | "failure" = "done"): StageDynami
     advance: (world) => ({ world, events: [], canChange: false }),
     segmentComplete: (world) => world.entities.goal.properties.done === true,
     nextSegment: (world) => ({ ...structuredClone(world), segmentId: "02-2" }),
-    sealAfter: () => null,
   };
 }
 

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STAGES } from "../src/campaign/catalog";
 import { resolveStage } from "../src/campaign/registry";
-import { allStageSegments } from "../src/campaign/level";
 import { parseWorldState } from "../src/campaign/run-validation";
 import { createCampaignRun } from "../src/campaign/run";
 import { campaignAuthority } from "../src/campaign/authority";
@@ -18,16 +17,15 @@ describe("implemented document content contract", () => {
       const stage = resolveStage(summary.id)!;
       expect(stage, summary.title).not.toBeNull();
       expect(stage.segments).toHaveLength(summary.coreSegments);
-      expect(stage.onboarding ?? []).toHaveLength(summary.onboardingSegments);
       expect(stage.contentRevision).toBe("spatial-v1");
-      const scenes = allStageSegments(stage);
+      const scenes = stage.segments;
       total += scenes.length;
       expect(scenes).toHaveLength(summary.segments);
       expect(new Set(scenes.map((scene) => scene.id)).size).toBe(scenes.length);
       expect(stage.segments.map((scene) => scene.id)).toEqual(Array.from({ length: summary.coreSegments }, (_, index) => `${String(stage.id).padStart(2, "0")}-v2-${index + 1}`));
       const run = createCampaignRun(`content-contract-${stage.id}`, stage);
       expect(authority.parse({ kind: "world", run }), `fresh ${stage.id}`).not.toBeNull();
-      for (const scene of [...scenes, stage.practice]) {
+      for (const scene of scenes) {
         expect(parseWorldState(scene.enter(null)), scene.id).not.toBeNull();
         const initial = scene.enter(null);
         const objects = initial.visible.filter((id) => initial.entities[id]?.properties.equipment !== true);

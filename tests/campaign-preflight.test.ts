@@ -19,7 +19,6 @@ const dynamics: StageDynamics = {
   advance: (world) => ({ world, events: [], canChange: false }),
   segmentComplete: () => false,
   nextSegment: () => null,
-  sealAfter: () => null,
 };
 
 function runWith(world: WorldState): StageRun {

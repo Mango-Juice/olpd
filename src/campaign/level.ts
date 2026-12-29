@@ -1,7 +1,6 @@
 import type { ActionExecutor } from "./program";
-import { executePhysicalAction } from "./physics.js";
 import type { EnvironmentStep, StageDynamics } from "./run";
-import type { Actor, Entity, PhysicalAction, StageId, WorldState } from "./types";
+import type { Actor, Entity, StageId, WorldState } from "./types";
 import type { SpatialBody, SpatialSurface } from "./spatial/types";
 
 /** Authored, bounded stage composition. Coordinates are world units, never UI data. */
@@ -20,37 +19,32 @@ export interface SegmentDefinition {
   scene?: SceneComposition;
   /** Entry must preserve physical state when later rooms depend on it. */
   enter: (previous: WorldState | null) => WorldState;
-  execute?: ActionExecutor;
-  /** Historical fixture metadata only; the runtime never dispatches this action. */
-  idleAction?: (world: WorldState) => PhysicalAction | null;
+  execute: ActionExecutor;
   advance: (world: WorldState) => EnvironmentStep;
   complete: (world: WorldState) => boolean;
 }
 export interface CampaignStageDefinition {
   id: Exclude<StageId, 1>;
   title: string;
-  /** Required by registered campaign content; omitted only by legacy test stages. */
-  contentRevision?: "shared-v1" | "spatial-v1";
+  contentRevision: "shared-v1" | "spatial-v1";
   /** The chapter's purpose, never a list of steps or hidden completion rules. */
   objective?: string;
   segments: readonly SegmentDefinition[];
-  /** Required first-play learning cards. Core segment IDs remain stable in `segments`. */
-  onboarding?: readonly SegmentDefinition[];
-  practice: SegmentDefinition;
   story: { afterSegment: string; object: string; text: string };
 }
-export function allStageSegments(stage: CampaignStageDefinition): readonly SegmentDefinition[] {
-  return [...(stage.onboarding ?? []), ...stage.segments];
+/** Scenes reuse entity ids. When indexed by id, the first scene wins, then the latest one. */
+export function segmentsByNaming(stage: CampaignStageDefinition): readonly SegmentDefinition[] {
+  return [...stage.segments, stage.segments[0]];
 }
 export function stageDynamics(stage: CampaignStageDefinition): StageDynamics {
-  const sequence = allStageSegments(stage);
+  const sequence = stage.segments;
   function segment(world: WorldState): SegmentDefinition {
     const found = sequence.find((item) => item.id === world.segmentId);
     if (!found || world.stageId !== stage.id) throw new Error("현재 장과 구간의 세계 정의가 맞지 않아요.");
     return found;
   }
   return {
-    execute: (world, action) => (segment(world).execute ?? executePhysicalAction)(world, action),
+    execute: (world, action) => segment(world).execute(world, action),
     advance: (world) => segment(world).advance(world),
     segmentComplete: (world) => segment(world).complete(world),
     nextSegment: (world) => {
@@ -67,8 +61,6 @@ export function stageDynamics(stage: CampaignStageDefinition): StageDynamics {
       }
       return { ...entered, tick: world.tick, segmentStartedAt: world.tick, attempt: world.attempt, facts };
     },
-    // A life always retries from the chapter entrance; story seals are presentation only.
-    sealAfter: () => null,
   };
 }
 export function makeEntity(id: string, name: string, region: string, x: number, patch: Partial<Entity> = {}): Entity {
@@ -90,16 +82,4 @@ export function makeWorld(stageId: StageId, segmentId: string, entities: Entity[
   const items = [...entities.filter((entity) => entity.id !== "letter"), letter];
   if (!hero.carrying.includes(letter.id)) hero.carrying = [...hero.carrying, letter.id];
   return { stageId, segmentId, segmentStartedAt: 0, tick: 0, attempt: 1, entities: Object.fromEntries(items.map((entity) => [entity.id, entity])), actors: { hero }, visible: items.map((entity) => entity.id), facts: [] };
-}
-export function at(world: WorldState, actorId: string, entityId: string): boolean {
-  const actor = world.actors[actorId];
-  const entity = world.entities[entityId];
-  return !!actor && !!entity && actor.location.region === entity.location.region && actor.location.x === entity.location.x && actor.location.y === entity.location.y;
-}
-export function stillWorld(world: WorldState): EnvironmentStep {
-  return { world: { ...world, tick: world.tick + 1 }, events: [], canChange: false };
-}
-
-export function elapsedTicks(world: WorldState): number {
-  return world.tick - (world.segmentStartedAt ?? 0);
 }

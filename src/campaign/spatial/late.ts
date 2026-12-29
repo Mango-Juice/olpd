@@ -261,11 +261,11 @@ const warden: SpatialSceneDefinition[] = [
 ];
 
 export const SPATIAL_LATE_DEFINITIONS: SpatialChapterDefinition[] = [
-  { id: 8, title: '안개 신호장', objective: '안개 너머 길을 살피며 부두에 닿아요.', scenes: fog,
+  { id: 8, title: '안개 신호장', objective: '안개 속 길을 확인하며 건너편으로 가요.', scenes: fog,
     story: { afterSegment: '08-v2-6', object: 'cargo-tag', text: '먼저 보고 말해 주던 네가 있었지.' } },
-  { id: 9, title: '종탑의 안쪽', objective: '배운 길을 이어 탑의 문까지 올라가요.', scenes: tower,
+  { id: 9, title: '종탑의 안쪽', objective: '등지기와 함께 종탑 위로 올라가요.', scenes: tower,
     story: { afterSegment: '09-v2-6', object: 'railing-note', text: '이번에는 네가 먼저 종을 울렸네.' } },
-  { id: 10, title: '돌아오지 못한 문지기', objective: '문지기의 장치를 풀고 등지기와 함께 나가요.', scenes: warden,
+  { id: 10, title: '돌아오지 못한 문지기', objective: '문지기를 구하고, 함께 편지를 전하러 가요.', scenes: warden,
     story: { afterSegment: '10-v2-6', object: 'letter', text: '여기까지는 내가 길을 적었어. 다음 길은 네가 골라 줘. 이제는 같이 가자.' } },
 ];
 export const SPATIAL_LATE_STAGES = SPATIAL_LATE_DEFINITIONS.map(createSpatialStage);

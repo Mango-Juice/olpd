@@ -122,7 +122,7 @@ it("restores an atomic move in transit and advances its sequence only on arrival
       return { world: next, outcome: "done", reason: "살펴봄" };
     },
     advance: (current) => ({ world: { ...current, tick: current.tick + 1 }, events: [], canChange: false }),
-    segmentComplete: () => false, nextSegment: () => null, sealAfter: () => null,
+    segmentComplete: () => false, nextSegment: () => null,
   };
   let run = writeStageProgram(createStageRun("walking-save", cooperationWorld()), program);
   run = advanceStage(departStage(run), dynamics);
@@ -332,7 +332,6 @@ it("keeps an unexecuted sequence cursor pristine when an earlier parallel branch
     advance: (current) => ({ world: current, events: [], canChange: false }),
     segmentComplete: () => false,
     nextSegment: () => null,
-    sealAfter: () => null,
   };
   const stepped = stepProgram(state, body, createCursor(), dynamics.execute);
   expect(stepped.outcome).toBe("blocked");

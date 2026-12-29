@@ -234,13 +234,3 @@ describe("DeepSeek campaign boundary", () => {
     }
   });
 });
-
-it("supplies public future state vocabulary and rejects invented condition tokens", async () => {
-  const world = SIMPLE_SEGMENT.enter(null);
-  world.entities["cork"].properties.phase = "extended";
-  world.entities["cork"].propertyOptions = { phase: ["extended", "retracted"] };
-  const wait = { kind: "wait", until: { kind: "property", entity: "cork", property: "phase", comparison: "eq", value: "retracted", source: "visible" } };
-  const result = await interpretCampaignWithDeepSeek("몸 안으로 거둘 때까지 기다려", world, { fetchImpl: fake(envelope(wait)) });
-  expect(result.program.body).toEqual(wait);
-  await expect(interpretCampaignWithDeepSeek("기다려", world, { fetchImpl: fake(envelope({ ...wait, until: { ...wait.until, value: "made-up-phase" } })) })).rejects.toMatchObject({ code: "uncertain" });
-});
