@@ -32,6 +32,7 @@
 2. 처음 쓰는 종류의 물체라면 `src/render/campaign-art.ts`에 그림을 더한다.
 3. 부딪히거나 떨어진 뒤에 붙일 발견 한 문장을 `src/campaign/hints/`에 쓴다.
 4. `tests/fixtures/spatial-intents/`에 풀 수 있는 해석 예시를 더해 실제 실행기로 끝까지 풀리는지 확인한다.
+5. `src/campaign/catalog.ts`에서 그 장의 장면 수(`segments`)를 고치고, 장면 수를 세는 시험(`campaign-content-contract`, `spatial-campaign`, `spatial-early`/`middle`/`late`)의 기대값도 함께 고친다. 장면 수를 빠뜨리면 그 장을 끝낸 저장을 읽지 못한다.
 
 ## 연출과 문구
 
