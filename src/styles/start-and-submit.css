@@ -1,0 +1,55 @@
+.instruction.erasing {
+  opacity: 0;
+  filter: blur(2px);
+  transition: opacity 0.2s,
+    filter 0.2s;
+}
+.title-start {
+  position: absolute;
+  right: 28px;
+  bottom: 125px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.title-start .primary {
+  box-shadow: 0 5px 28px #03091666;
+}
+.title-start .secondary {
+  background: #1c213ae8;
+}
+.paper.remembering {
+  animation: remember 1.5s ease-out;
+}
+@keyframes remember {
+  0%,
+  100% {
+    box-shadow: 4px 5px 0 #b9b6a726,
+      0 18px 40px #090c1640;
+  }
+  35% {
+    box-shadow: 0 0 0 3px #b9cfaa55,
+      0 0 35px #b9cfaa33;
+  }
+}
+.compose-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.compose-cancel {
+  display: flex;
+  justify-content: center;
+  width: 40px;
+  flex: 0 0 40px;
+}
+.compose-actions > .primary {
+  width: clamp(140px, 40vw, 160px);
+  flex: 0 0 auto;
+  padding-inline: 12px;
+  gap: 12px;
+}
+.compose-bottom > .count {
+  white-space: nowrap;
+}

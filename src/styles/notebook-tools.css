@@ -1,0 +1,117 @@
+.memory-priority {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #526344;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.memory-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  grid-column: 1 / -1;
+  padding-top: 3px;
+}
+.priority-controls {
+  display: flex;
+  gap: 6px;
+}
+.priority-controls button {
+  padding: 4px 9px;
+  min-height: 34px;
+  border: 1px solid #8d997459;
+  border-radius: 6px;
+  background: transparent;
+  color: #4d6240;
+  font-size: 12px;
+}
+.priority-controls button:hover:not(:disabled) {
+  background: #ceddbd;
+}
+.priority-controls button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.instruction .line-text {
+  min-width: 0;
+}
+.memory-actions {
+  display: flex;
+  align-items: start;
+  width: 64px;
+}
+.memory-actions .erase-button {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 17px;
+}
+.memory-drag-handle {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  color: #aaa58f;
+  font-size: 20px;
+  user-select: none;
+}
+.memory-drag-handle.enabled {
+  cursor: grab;
+  touch-action: none;
+}
+.memory-drag-handle.enabled:active {
+  cursor: grabbing;
+}
+.instruction.dragging {
+  opacity: 0.55;
+}
+.instruction[data-drop-position]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #709150;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.instruction[data-drop-position="before"]::after {
+  top: -2px;
+}
+.instruction[data-drop-position="after"]::after {
+  bottom: -2px;
+}
+.memory-menu-toggle {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  color: #6c725d;
+  border-radius: 5px;
+  font-size: 21px;
+  line-height: 1;
+}
+.memory-menu-toggle:hover,
+.memory-menu-toggle[aria-expanded="true"] {
+  background: #d5ddc680;
+}
+.memory-selected {
+  display: table;
+  font: 600 11px "Noto Sans KR Variable",
+    sans-serif;
+  color: #365a2b;
+  background: #c5d9b3;
+  border-radius: 4px;
+  padding: 4px 7px;
+  margin: 7px 0 3px;
+}
