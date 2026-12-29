@@ -246,3 +246,82 @@ describe('shared spatial engine', () => {
     expect(closed.motion?.contact?.x).toBe(4);
   });
 });
+
+describe('handling rules', () => {
+  const item = (id: string, x = 0.3) => makeEntity(id, id, '02-test', x, { movable: true });
+  const inScene = (partial: Partial<SpatialSceneDefinition>) => {
+    const definition = chapter(scene(partial));
+    let world = worldOf(definition.scenes[0]);
+    return {
+      entity: (id: string) => world.entities[id],
+      hero: () => world.actors.hero,
+      do(verb: PhysicalAction['verb'], target: string, destination?: string, actor: 'hero' | 'keeper' = 'hero') {
+        const settled = untilSettled(world, definition, { ...act(verb, target, destination), actor });
+        world = settled.world;
+        return settled.outcome;
+      },
+    };
+  };
+
+  it('carries at most two things besides the worn letter', () => {
+    const play = inScene({ entities: [item('a'), item('b'), item('c')] });
+    expect([play.do('take', 'a'), play.do('take', 'b'), play.do('take', 'c')]).toEqual(['done', 'done', 'blocked']);
+    expect(play.entity('c').parent).toBeNull();
+  });
+
+  it('opens a locked door only with its own key', () => {
+    const play = inScene({ entities: [item('wrong'), item('right'), makeEntity('door', 'door', '02-test', 1, { properties: { open: false } })],
+      interactions: [{ kind: 'door', entity: 'door', key: 'right' }] });
+    play.do('take', 'wrong');
+    expect(play.do('open', 'door')).toBe('blocked');
+    expect(play.entity('door').properties.open).toBe(false);
+    play.do('take', 'right');
+    expect(play.do('open', 'door')).toBe('done');
+    expect(play.entity('door').properties.open).toBe(true);
+  });
+
+  it('cannot take what the other actor carries', () => {
+    const play = inScene({ entities: [item('lamp')], keeper: { x: 0.5 } });
+    expect(play.do('take', 'lamp', undefined, 'keeper')).toBe('done');
+    expect(play.do('take', 'lamp')).toBe('blocked');
+    expect(play.entity('lamp').parent).toBe('keeper');
+  });
+
+  it('cannot release what it does not hold', () => {
+    const play = inScene({ entities: [item('lamp')] });
+    expect(play.do('release', 'lamp')).toBe('clarification');
+    expect(play.do('place', 'lamp')).not.toBe('done');
+  });
+
+  it('closes a door and lets go of it', () => {
+    const play = inScene({ entities: [makeEntity('door', 'door', '02-test', 1, { properties: { open: false } })],
+      interactions: [{ kind: 'door', entity: 'door', spring: true }] });
+    play.do('open', 'door');
+    expect(play.hero().holding).toBe('door');
+    expect(play.do('close', 'door')).toBe('done');
+    expect(play.entity('door').properties.open).toBe(false);
+    expect(play.hero().holding).toBeNull();
+  });
+
+  it.each([[4.4, 'done'], [3.6, 'blocked']])('lays a long object only where both ends rest on a floor (left floor ends at %s)', (leftEnd, outcome) => {
+    const play = inScene({
+      entities: [item('bench', 3), makeEntity('gap', 'gap', '02-test', 5.8)], hero: { x: 3.4 }, keeper: { x: 2 },
+      surfaces: [{ from: 0, to: Number(leftEnd), y: 0 }, { from: 7.2, to: 10, y: 0 }],
+      bodies: [{ entity: 'bench', width: 3.3, height: 0.2, kind: 'solid', support: true, active: { kind: 'parent', entity: 'bench', parent: 'gap' } }],
+      interactions: [{ kind: 'movable', entity: 'bench', joint: true, placements: { gap: { x: 5.8, y: 0.2 } } }],
+    });
+    expect([play.do('hold', 'bench'), play.do('hold', 'bench', undefined, 'keeper')]).toEqual(['done', 'done']);
+    expect(play.do('place', 'bench', 'gap')).toBe(outcome);
+    expect(play.entity('bench').parent).toBe(outcome === 'done' ? 'gap' : null);
+  });
+
+  it('dismounts a transport where it stands', () => {
+    const play = inScene({ entities: [makeEntity('boat', 'boat', '02-test', 0.5)],
+      bodies: [{ entity: 'boat', width: 1.2, height: 0.2, kind: 'solid', support: true }],
+      interactions: [{ kind: 'transport', entity: 'boat', from: { x: 0.5, y: 0 }, to: { x: 4, y: 0 }, period: 8 }] });
+    expect(play.do('board', 'boat')).toBe('done');
+    expect(play.hero().riding).toBe('boat');
+    expect(play.do('dismount', 'boat')).toBe('done');
+    expect(play.hero().riding).toBeNull();
+  });
+});
