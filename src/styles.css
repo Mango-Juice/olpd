@@ -248,12 +248,11 @@ a.subtle {
 }
 .composer {
   margin-top: 19px;
-  border: 1px solid #45485a;
   border-radius: 12px;
   padding: 20px 21px;
   position: relative;
   box-shadow: 0 8px 20px #07081015;
-  border-color: #637257;
+  border: 1px solid #637257;
   background: linear-gradient(130deg, #282f3d, #232839);
 }
 .composer label {
@@ -288,7 +287,6 @@ a.subtle {
   justify-content: space-between;
   align-items: center;
   margin-top: 13px;
-  flex-wrap: nowrap;
 }
 .count {
   font-size: 11px;
@@ -352,7 +350,6 @@ a.subtle {
   padding: 29px 25px 22px 30px;
   box-shadow: 4px 5px 0 #b9b6a726,
     0 18px 40px #090c1640;
-  transform: none;
   background-image: radial-gradient(#b8aa8730 0.5px, transparent 0.5px);
   background-size: 5px 5px;
 }
@@ -414,10 +411,7 @@ a.subtle {
   border-left: 3px solid transparent;
 }
 .instruction.active {
-  padding-left: 8px;
-  padding-right: 8px;
   border-radius: 4px;
-  margin-left: 0;
   padding: 12px 6px;
   border-left: 3px solid #75995b;
   background: #cbdeb280;
@@ -427,7 +421,6 @@ a.subtle {
   font-family: "Gowun Batang", serif;
   font-weight: 700;
   line-height: 1.8;
-  flex: 1;
   overflow-wrap: anywhere;
   font-size: 16px;
 }
@@ -443,10 +436,6 @@ a.subtle {
 .erase-button {
   background: transparent;
   color: #9c8f78;
-  font-size: 17px;
-  padding: 3px;
-  min-width: 27px;
-  min-height: 32px;
 }
 .empty-line {
   border-bottom: 1px solid #c6bca43f;
@@ -813,15 +802,6 @@ a.subtle {
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
-.route-hint {
-  display: block;
-  margin-top: 8px;
-  padding-top: 7px;
-  border-top: 1px solid #80956950;
-  color: #4d6940;
-  font-size: 12px;
-  line-height: 1.5;
-}
 .scene-caption strong {
   display: block;
   font-family: "Gowun Batang", serif;
@@ -877,7 +857,6 @@ a.subtle {
   font-size: 12px;
   border-bottom: 1px solid #737e9455;
   border-radius: 0;
-  min-height: 30px;
 }
 .playback-tools .secondary {
   padding: 5px 12px;
@@ -930,7 +909,6 @@ a.subtle {
 }
 .instruction .line-text {
   min-width: 0;
-  font-size: 16px;
 }
 .memory-actions {
   display: flex;
@@ -1172,7 +1150,6 @@ a.subtle {
 }
 .play-footer-actions .subtle {
   font-size: 12px;
-  min-height: 36px;
 }
 .scene-caption .play-contact-hint {
   display: block;
@@ -1261,7 +1238,6 @@ a.subtle {
     min-height: 56px;
   }
   .paper {
-    transform: none;
     min-height: 0;
     padding: 23px 24px 22px 31px;
   }
@@ -1410,9 +1386,6 @@ a.subtle {
     flex-direction: column;
     margin: 17px 4px;
   }
-  .first-guide li {
-    font-size: 14px;
-  }
   .first-guide small {
     display: inline;
     margin-left: 8px;
@@ -1423,9 +1396,6 @@ a.subtle {
   }
   .playback-tools .subtle {
     font-size: 11px;
-  }
-  .memory-priority {
-    margin-top: 0;
   }
   .scene-frame:has(.scene-caption) .scene-head h2 {
     display: none;
