@@ -24,28 +24,6 @@ export interface MusicTrack {
 }
 
 export const MEMORY_DUNGEON_STAGE_ID = "memory-dungeon";
-const RAIN_CORRIDOR_STAGE_ID = "rain-corridor";
-const CLOCKWORK_KITCHEN_STAGE_ID = "clockwork-kitchen";
-const WIND_FORGE_STAGE_ID = "wind-forge";
-const INVERTED_GARDEN_STAGE_ID = "inverted-garden";
-const LANTERN_STOREHOUSE_STAGE_ID = "lantern-storehouse";
-const COUNTERWEIGHT_THEATRE_STAGE_ID = "counterweight-theatre";
-const FOG_SIGNAL_YARD_STAGE_ID = "fog-signal-yard";
-const INNER_BELL_TOWER_STAGE_ID = "inner-bell-tower";
-const RETURNLESS_WARDEN_STAGE_ID = "returnless-warden";
-
-export const MUSIC_STAGE_IDS = [
-  MEMORY_DUNGEON_STAGE_ID,
-  RAIN_CORRIDOR_STAGE_ID,
-  CLOCKWORK_KITCHEN_STAGE_ID,
-  WIND_FORGE_STAGE_ID,
-  INVERTED_GARDEN_STAGE_ID,
-  LANTERN_STOREHOUSE_STAGE_ID,
-  COUNTERWEIGHT_THEATRE_STAGE_ID,
-  FOG_SIGNAL_YARD_STAGE_ID,
-  INNER_BELL_TOWER_STAGE_ID,
-  RETURNLESS_WARDEN_STAGE_ID,
-] as const;
 
 const n = (
   beat: number,
@@ -152,17 +130,18 @@ const returnlessWarden = layeredTrack(64, 0.13,
   [n(2, 2.6, 523.25, .019), n(6, 2.6, 587.33, .019), n(10, 2.6, 659.25, .019), n(14, 1.5, 783.99, .018)]);
 
 /** Complete campaign registry; stage progress does not affect this music data. */
+/** Keyed by the chapter's `slug` in the campaign catalog. */
 const MUSIC_TRACKS: Readonly<Record<string, MusicTrack>> = {
   [MEMORY_DUNGEON_STAGE_ID]: memoryDungeon,
-  [RAIN_CORRIDOR_STAGE_ID]: rainCorridor,
-  [CLOCKWORK_KITCHEN_STAGE_ID]: clockworkKitchen,
-  [WIND_FORGE_STAGE_ID]: windForge,
-  [INVERTED_GARDEN_STAGE_ID]: invertedGarden,
-  [LANTERN_STOREHOUSE_STAGE_ID]: lanternStorehouse,
-  [COUNTERWEIGHT_THEATRE_STAGE_ID]: counterweightTheatre,
-  [FOG_SIGNAL_YARD_STAGE_ID]: fogSignalYard,
-  [INNER_BELL_TOWER_STAGE_ID]: innerBellTower,
-  [RETURNLESS_WARDEN_STAGE_ID]: returnlessWarden,
+  "rain-corridor": rainCorridor,
+  "clockwork-kitchen": clockworkKitchen,
+  "wind-forge": windForge,
+  "inverted-garden": invertedGarden,
+  "lantern-storehouse": lanternStorehouse,
+  "counterweight-theatre": counterweightTheatre,
+  "fog-signal-yard": fogSignalYard,
+  "inner-bell-tower": innerBellTower,
+  "returnless-warden": returnlessWarden,
 };
 
 export function getMusicTrack(stageId: string): MusicTrack | undefined {

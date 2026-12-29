@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
-  MUSIC_STAGE_IDS,
   getMusicTrack,
   loopDurationSeconds,
   musicNotes,
   type MusicIntensity,
 } from "../src/game/music-config";
+import { STAGES } from "../src/campaign/catalog";
 
+const stageIds = STAGES.map((stage) => stage.slug);
 const intensities: readonly MusicIntensity[] = ["intro", "main", "climax"];
 
 describe("campaign chapter music", () => {
   it("registers one bounded synthesized theme for every documented chapter", () => {
-    expect(MUSIC_STAGE_IDS).toHaveLength(10);
-    expect(new Set(MUSIC_STAGE_IDS).size).toBe(10);
+    expect(stageIds).toHaveLength(10);
+    expect(new Set(stageIds).size).toBe(10);
 
-    for (const stageId of MUSIC_STAGE_IDS) {
+    for (const stageId of stageIds) {
       const track = getMusicTrack(stageId);
       expect(track).toBeDefined();
       expect(track!.gain).toBeGreaterThan(0);
@@ -47,7 +48,7 @@ describe("campaign chapter music", () => {
   });
 
   it("keeps one motif while adding density from intro through climax", () => {
-    for (const stageId of MUSIC_STAGE_IDS) {
+    for (const stageId of stageIds) {
       const track = getMusicTrack(stageId)!;
       const intro = musicNotes(track, "intro");
       const main = musicNotes(track, "main");
@@ -61,10 +62,10 @@ describe("campaign chapter music", () => {
   });
 
   it("does not collapse the campaign into one transposed arrangement", () => {
-    const signatures = MUSIC_STAGE_IDS.map((stageId) => {
+    const signatures = stageIds.map((stageId) => {
       const track = getMusicTrack(stageId)!;
       return `${track.bpm}:${musicNotes(track, "main").map((note) => note.waveform).join("")}:${musicNotes(track, "main").map((note) => note.beat).join(",")}`;
     });
-    expect(new Set(signatures).size).toBe(MUSIC_STAGE_IDS.length);
+    expect(new Set(signatures).size).toBe(stageIds.length);
   });
 });
