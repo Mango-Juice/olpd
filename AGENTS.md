@@ -62,8 +62,8 @@
 
 ## 필요할 때 읽을 문서
 
-- 게임 규칙 변경: [메모 수칙](docs/game-rules.md), [공용 플레이 계약](docs/stage-design/00-play-contract.md)
-- 장·물체·연출 변경: [스테이지 설계](docs/stage-design/README.md), [공간 실행기](docs/spatial-implementation.md), [스토리](docs/story-concept.md)
-- AI 해석·비용 조정: [Jev 평가](docs/jev-evaluation-2026-09-21.md), [DeepSeek 평가](docs/campaign-deepseek-probe.md)
-- 구현 현황·호환성·실측 확인: [캠페인 구현](docs/campaign-implementation.md), [검증 기록](docs/verification.md). 과거 실험은 [기록 안내](docs/history/README.md)에서 구분한다.
+- 게임 규칙 변경: [메모 수칙](docs/game-rules.md)
+- 장·물체·연출·이야기 변경: [스테이지 설계](docs/stage-design.md)
+- 코드 책임·저장 호환성·검사 범위: [구현](docs/implementation.md)
+- AI 해석 요청과 오류: [API](docs/api.md)
 - 공개 배포·검색·공유 설정: [운영 준비](docs/publishing.md)
