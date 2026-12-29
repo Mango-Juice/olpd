@@ -39,7 +39,7 @@ export interface StageRun {
   presentationHistory: StagePresentation[];
 }
 
-export type CampaignHistoryEntry =
+type CampaignHistoryEntry =
   | { kind: "write"; revision: number; life: number; instruction: InstructionProgram }
   | { kind: "delete"; revision: number; life: number; instructionId: string; instructionText: string; eraserCost: number; deathCost: number }
   | { kind: "reorder"; revision: number; life: number; instructionId: string; instructionText: string; from: number; to: number }
@@ -47,7 +47,7 @@ export type CampaignHistoryEntry =
   | { kind: "revive"; revision: number; life: number }
   | { kind: "abandon"; revision: number; life: number };
 
-export interface CampaignRunHistory {
+interface CampaignRunHistory {
   version: 1;
   initialInstructions: InstructionProgram[];
   entries: CampaignHistoryEntry[];
@@ -101,9 +101,9 @@ export function departStage(run: StageRun): StageRun {
   return { ...run, phase: "running", statusReason: null, waitingStates: [], stagnation: undefined, revision: run.revision + 1, notebook: departNotebook(run.notebook) };
 }
 
-function visibleIndex(run: StageRun, id: string): number {
-  const stored = run.notebook.instructions.findIndex((item) => item.id === id);
-  return stored < 0 ? -1 : run.notebook.instructions.length - 1 - stored;
+/** Position on screen: the newest instruction is stored last and shown first. */
+function visibleIndex({ instructions }: Notebook, id: string): number {
+  return instructions.length - 1 - instructions.findIndex((item) => item.id === id);
 }
 
 export function writeStageProgram(run: StageRun, program: InstructionProgram): StageRun {
@@ -154,29 +154,24 @@ export function deleteStageProgram(run: StageRun, instructionId: string): StageR
 }
 
 export function moveStageProgram(run: StageRun, instructionId: string, direction: MemoryDirection): StageRun {
-  if (run.phase !== "bookmark" && run.phase !== "failed") return run;
-  const from = visibleIndex(run, instructionId);
-  if (from < 0) return run;
-  const notebook = moveProgram(run.notebook, instructionId, direction);
-  if (notebook === run.notebook) return run;
-  const to = notebook.instructions.length - 1 - notebook.instructions.findIndex((item) => item.id === instructionId);
-  const revision = run.revision + 1;
-  const instruction = run.notebook.instructions.find((item) => item.id === instructionId)!;
-  return { ...run, revision, notebook, history: { ...run.history, entries: [...run.history.entries,
-    { kind: "reorder", revision, life: run.notebook.deaths + 1, instructionId, instructionText: instruction.text, from, to }] } };
+  return reorderPrograms(run, instructionId, (notebook) => moveProgram(notebook, instructionId, direction));
 }
 
 export function placeStageProgram(run: StageRun, instructionId: string, targetId: string, position: MemoryPlacement): StageRun {
+  return reorderPrograms(run, instructionId, (notebook) => placeProgram(notebook, instructionId, targetId, position));
+}
+
+function reorderPrograms(run: StageRun, instructionId: string, reorder: (notebook: Notebook) => Notebook): StageRun {
   if (run.phase !== "bookmark" && run.phase !== "failed") return run;
-  const from = visibleIndex(run, instructionId);
-  if (from < 0) return run;
-  const notebook = placeProgram(run.notebook, instructionId, targetId, position);
+  const instruction = run.notebook.instructions.find((item) => item.id === instructionId);
+  if (!instruction) return run;
+  const notebook = reorder(run.notebook);
   if (notebook === run.notebook) return run;
-  const to = notebook.instructions.length - 1 - notebook.instructions.findIndex((item) => item.id === instructionId);
   const revision = run.revision + 1;
-  const instruction = run.notebook.instructions.find((item) => item.id === instructionId)!;
-  return { ...run, revision, notebook, history: { ...run.history, entries: [...run.history.entries,
-    { kind: "reorder", revision, life: run.notebook.deaths + 1, instructionId, instructionText: instruction.text, from, to }] } };
+  return { ...run, revision, notebook, history: { ...run.history, entries: [...run.history.entries, {
+    kind: "reorder", revision, life: run.notebook.deaths + 1, instructionId, instructionText: instruction.text,
+    from: visibleIndex(run.notebook, instructionId), to: visibleIndex(notebook, instructionId),
+  }] } };
 }
 
 export function acknowledgePresentation(run: StageRun): StageRun {
@@ -269,153 +264,185 @@ export function resumeConsumedRules(run: StageRun): StageRun {
     execution: createExecution(), waitingStates: [] };
 }
 
-export function advanceStage(run: StageRun, dynamics: StageDynamics): StageRun {
-  if (run.phase !== "running" && run.phase !== "waiting") return run;
-  if (run.presentation) return run;
-  const before = structuredClone(run.world);
-  const priorityPrograms = [...run.notebook.instructions].reverse();
+/** One judgement in progress. Each part of it may add events, move the world, or settle the phase. */
+interface Turn {
+  world: WorldState;
+  phase: StageRun["phase"];
+  statusReason: string | null;
+  events: WorldEvent[];
+  readonly instructionId: string | null;
+  readonly actions: readonly PhysicalAction[];
+  readonly execution: ExecutionState;
+  /** The current rule waits, or the hero rides on after boarding, so only the world moves. */
+  readonly passive: boolean;
+  waitKey?: string;
+  waitingStates: string[];
+}
+
+/** An event about the turn itself. `suffix` keeps IDs unique within one revision. */
+function note(run: StageRun, turn: Pick<Turn, "world" | "instructionId">, suffix: string, outcome: WorldEvent["outcome"], reason: string, details: Partial<WorldEvent> = {}): WorldEvent {
+  const { world, instructionId } = turn;
+  return { segmentId: world.segmentId, id: `${run.id}:${run.revision + 1}:${suffix}`, tick: world.tick, attempt: world.attempt,
+    instructionId, actor: null, target: null, outcome, reason, changes: [], ...details };
+}
+
+/** Runs the first matching rule. Without one the hero stays put: no command is ever made up. */
+function takeAction(run: StageRun, execute: ActionExecutor): Turn {
   const traces: { before: WorldState; result: ActionResult }[] = [];
-  const scheduled = scheduleStep(run.world, priorityPrograms, run.execution, (world, action) => {
+  const { step, instructionId, execution, interrupted, reason } = scheduleStep(run.world, [...run.notebook.instructions].reverse(), run.execution, (world, action) => {
     const before = structuredClone(world);
-    const result = dynamics.execute(world, action);
+    const result = execute(world, action);
     traces.push({ before, result });
     return result;
   });
-  // Only player-authored actions can move an actor. A dormant or exhausted
-  // notebook cannot manufacture a new walking command.
-  let world = scheduled.step?.world ?? run.world;
-  const events: WorldEvent[] = [];
-  const instructionId = scheduled.instructionId;
-  const actions = scheduled.step?.actions ?? [];
-  let stepOutcome = scheduled.step?.outcome;
-  let stepReason = scheduled.reason;
-  const hasStep = scheduled.step !== null;
-  for (const [index, action] of actions.entries()) {
-    const trace = traces[index];
-    const signature = replaySignature(trace.before, action, instructionId);
-    const repeated = run.events.some((event) => event.signature === signature && event.outcome === "safe");
-    events.push({ ...(trace.result.motion ? { motion: trace.result.motion } : {}), verb: action.verb, segmentId: trace.before.segmentId, signature, repeated, id: `${run.id}:${run.revision + 1}:${index}`, tick: world.tick, attempt: world.attempt, instructionId, actor: action.actor, target: action.target, outcome: trace.result.outcome === "done" || trace.result.outcome === "progress" ? action.verb === "observe" || action.verb === "remember" ? "observed" : "safe" : trace.result.outcome, reason: trace.result.reason, changes: worldChanges(trace.before, trace.result.world) });
-  }
-  if (scheduled.interrupted) events.unshift({ segmentId: world.segmentId, id: `${run.id}:${run.revision + 1}:interrupt`, tick: world.tick, attempt: world.attempt, instructionId: scheduled.interrupted, actor: null, target: null, outcome: "interrupted", reason: "더 높은 경계 지침을 먼저 실행하고 중단 지점을 보관했어요.", changes: [] });
-  if (scheduled.step?.outcome === "clarification" && instructionId) {
-    if (!events.some((event) => event.outcome === "clarification")) events.push({ segmentId: world.segmentId, id: `${run.id}:${run.revision + 1}:clarification`, tick: world.tick, attempt: world.attempt, instructionId, actor: null, target: null, outcome: "clarification", reason: scheduled.reason ?? "지침의 뜻을 확인해야 해요.", changes: [] });
-    stepOutcome = "blocked";
-    stepReason = scheduled.reason ?? "지침의 뜻을 확인하지 못해 안전한 곳에서 멈췄어요.";
-  }
-  // A commanded ride keeps moving after the boarding action has finished.
-  // This advances the environment only; it never invents a landing/action.
-  const autonomousRide = !hasStep
-    && Object.values(world.actors).some((actor) => actor.riding !== null);
-  let waitKey: string | undefined;
-  let phase: StageRun["phase"] = stepOutcome === "failure" ? "failed" : (!hasStep && !autonomousRide) || stepOutcome === "blocked" ? "blocked" : "running";
-  let statusReason = stepReason;
-  if (phase === "running" && (actions.length > 0 || stepOutcome === "waiting" || autonomousRide)) {
-    const beforeEnvironment = world;
-    const environment = dynamics.advance(world);
-    waitKey = environment.waitKey;
-    world = environment.world;
-    events.push(...environment.events.map((event) => ({ ...event, segmentId: event.segmentId ?? world.segmentId })));
-    const changes = worldChanges(beforeEnvironment, world);
-    if (changes.length > 0) events.push({ segmentId: world.segmentId, id: `${run.id}:${run.revision + 1}:reaction`, tick: world.tick, attempt: world.attempt, instructionId, actor: null, target: null, outcome: "observed", reason: environment.reason ?? "물체와 장치의 상태가 바뀌었어요.", changes });
-    if (environment.failure) {
-      phase = "failed";
-      statusReason = environment.failure;
-      events.push({ segmentId: world.segmentId, id: `${run.id}:${run.revision + 1}:environment`, tick: world.tick, attempt: world.attempt, instructionId, actor: null, target: null, outcome: "failure", reason: environment.failure, changes: [] });
-    }
-    // A final transition (for example cooling finishes) must be observed once
-    // before deciding that a now-stable mechanism cannot satisfy the wait.
-    else if (stepOutcome === "waiting" || autonomousRide) phase = environment.canChange || changes.length > 0 ? "waiting" : "blocked";
-  }
-  let waitingStates: string[] = [];
-  if (phase === "waiting" && actions.length === 0) {
-    const signature = JSON.stringify({
-      segment: world.segmentId,
-      clock: waitKey,
-      execution: scheduled.execution,
-      entities: Object.entries(world.entities).sort(([a], [b]) => a.localeCompare(b)).map(([id, entity]) => [id, entity.location, entity.parent, entity.properties]),
-      actors: world.actors, visible: world.visible,
-    });
-    if (run.waitingStates.includes(signature)) {
-      phase = "blocked";
-      statusReason = "장치가 같은 상태로 되돌아왔지만 대기 조건은 이루어지지 않았어요. 현재 조건과 연결을 확인해 주세요.";
-    } else waitingStates = [...run.waitingStates, signature];
-  }
-  if (phase === "blocked" && !events.some((event) => event.outcome === "blocked" || event.outcome === "clarification")) {
-    events.push({
-      segmentId: world.segmentId,
-      id: `${run.id}:${run.revision + 1}:blocked`,
+  const world = step?.world ?? run.world;
+  const actions = step?.actions ?? [];
+  const events: WorldEvent[] = actions.map((action, index) => {
+    const { before, result } = traces[index];
+    const { outcome } = result;
+    const signature = replaySignature(before, action, instructionId);
+    const succeeded = outcome === "done" || outcome === "progress";
+    const observed = action.verb === "observe" || action.verb === "remember";
+    return {
+      ...(result.motion ? { motion: result.motion } : {}),
+      verb: action.verb,
+      segmentId: before.segmentId,
+      signature,
+      repeated: run.events.some((event) => event.signature === signature && event.outcome === "safe"),
+      id: `${run.id}:${run.revision + 1}:${index}`,
       tick: world.tick,
       attempt: world.attempt,
       instructionId,
-      actor: null,
-      target: null,
-      outcome: "blocked",
-      reason: statusReason ?? "현재 메모로 더 진행할 수 없어 안전한 곳에서 멈췄어요.",
-      changes: [],
-    });
+      actor: action.actor,
+      target: action.target,
+      outcome: !succeeded ? outcome : observed ? "observed" : "safe",
+      reason: result.reason,
+      changes: worldChanges(before, result.world),
+    };
+  });
+  if (interrupted) {
+    events.unshift(note(run, { world, instructionId: interrupted }, "interrupt", "interrupted", "더 높은 경계 지침을 먼저 실행하고 중단 지점을 보관했어요."));
   }
-  const segmentComplete = phase !== "failed" && dynamics.segmentComplete(world);
-  let stagnation = phase === "running" && !segmentComplete
-    ? nextStagnation(run.stagnation, before, world, actions, instructionId, scheduled.execution, waitKey)
-    : undefined;
-  if (stagnation && stagnation.count >= STAGNATION_LIMIT) {
-    phase = "failed";
-    statusReason = "같은 자리에서 같은 행동만 반복하다 지쳤어요. 메모의 조건과 순서를 바꿔 다음 행동으로 이어 주세요.";
-    events.push({ segmentId: world.segmentId, id: `${run.id}:${run.revision + 1}:stagnation`,
-      tick: world.tick, attempt: world.attempt, instructionId, actor: actions[0]?.actor ?? null,
-      target: actions[0]?.target ?? null, outcome: "failure", reason: statusReason, changes: [] });
-    stagnation = undefined;
+  const unclear = step?.outcome === "clarification" && instructionId !== null;
+  if (unclear && !events.some((event) => event.outcome === "clarification")) {
+    events.push(note(run, { world, instructionId }, "clarification", "clarification", reason ?? "지침의 뜻을 확인해야 해요."));
   }
-  const completedSegmentId = segmentComplete ? world.segmentId : undefined;
-  const following = completedSegmentId ? dynamics.nextSegment(world) : null;
-  if (completedSegmentId && !following) phase = "cleared";
-  const outcome: StagePresentation["outcome"] = phase === "failed"
-    ? "death"
-    : phase === "blocked"
-      ? "blocked"
-      : phase === "cleared"
-        ? "cleared"
-        : "safe";
-  const revision = run.revision + 1;
+
+  // A commanded ride keeps moving after the boarding action has finished.
+  const riding = !step && Object.values(world.actors).some((actor) => actor.riding !== null);
+  const stopped = unclear || step?.outcome === "blocked" || (!step && !riding);
+  return {
+    world,
+    phase: step?.outcome === "failure" ? "failed" : stopped ? "blocked" : "running",
+    statusReason: unclear ? reason ?? "지침의 뜻을 확인하지 못해 안전한 곳에서 멈췄어요." : reason,
+    events,
+    instructionId,
+    actions,
+    execution,
+    passive: riding || step?.outcome === "waiting",
+    waitingStates: [],
+  };
+}
+
+function letWorldRespond(run: StageRun, turn: Turn, advance: StageDynamics["advance"]): void {
+  const before = turn.world;
+  const environment = advance(before);
+  turn.world = environment.world;
+  turn.waitKey = environment.waitKey;
+  turn.events.push(...environment.events.map((event) => ({ ...event, segmentId: event.segmentId ?? turn.world.segmentId })));
+  const changes = worldChanges(before, turn.world);
+  if (changes.length > 0) {
+    turn.events.push(note(run, turn, "reaction", "observed", environment.reason ?? "물체와 장치의 상태가 바뀌었어요.", { changes }));
+  }
+  if (environment.failure) {
+    turn.phase = "failed";
+    turn.statusReason = environment.failure;
+    turn.events.push(note(run, turn, "environment", "failure", environment.failure));
+  } else if (turn.passive) {
+    // A final transition (for example cooling finishes) must be observed once
+    // before deciding that a now-stable mechanism cannot satisfy the wait.
+    turn.phase = environment.canChange || changes.length > 0 ? "waiting" : "blocked";
+  }
+}
+
+/** Stops a wait once the mechanisms return to a state this wait has already seen. */
+function stopRepeatedWait(run: StageRun, turn: Turn): void {
+  const { world } = turn;
+  const signature = JSON.stringify({
+    segment: world.segmentId,
+    clock: turn.waitKey,
+    execution: turn.execution,
+    entities: Object.entries(world.entities).sort(([a], [b]) => a.localeCompare(b)).map(([id, entity]) => [id, entity.location, entity.parent, entity.properties]),
+    actors: world.actors, visible: world.visible,
+  });
+  if (run.waitingStates.includes(signature)) {
+    turn.phase = "blocked";
+    turn.statusReason = "장치가 같은 상태로 되돌아왔지만 대기 조건은 이루어지지 않았어요. 현재 조건과 연결을 확인해 주세요.";
+  } else turn.waitingStates = [...run.waitingStates, signature];
+}
+
+/** Counts identical stationary actions and fails the life when they reach the limit. */
+function stopRepeatedActions(run: StageRun, turn: Turn): StagnationState | undefined {
+  const { world, actions, instructionId, execution, waitKey } = turn;
+  const stagnation = nextStagnation(run.stagnation, run.world, world, actions, instructionId, execution, waitKey);
+  if (!stagnation || stagnation.count < STAGNATION_LIMIT) return stagnation;
+  turn.phase = "failed";
+  turn.statusReason = "같은 자리에서 같은 행동만 반복하다 지쳤어요. 메모의 조건과 순서를 바꿔 다음 행동으로 이어 주세요.";
+  turn.events.push(note(run, turn, "stagnation", "failure", turn.statusReason, { actor: actions[0]?.actor ?? null, target: actions[0]?.target ?? null }));
+  return undefined;
+}
+
+function presentTurn(run: StageRun, { world, phase, events }: Turn, completedSegmentId?: string, nextSegmentId?: string): StagePresentation {
+  const outcomes: Partial<Record<StageRun["phase"], StagePresentation["outcome"]>> = { failed: "death", blocked: "blocked", cleared: "cleared" };
   const actionEvents = events.filter((event) => event.actor !== null && event.outcome === "safe");
-  const presentation: StagePresentation = {
-    id: `${run.id}:${revision}:presentation`,
-    before,
+  return {
+    id: `${run.id}:${run.revision + 1}:presentation`,
+    before: structuredClone(run.world),
     after: structuredClone(world),
     events: structuredClone(events),
-    outcome,
+    outcome: outcomes[phase] ?? "safe",
     repeated: actionEvents.length > 0 && actionEvents.every((event) => event.repeated === true),
     life: run.notebook.deaths + 1,
-    attempt: before.attempt,
+    attempt: run.world.attempt,
     ...(completedSegmentId ? { completedSegmentId } : {}),
-    ...(following ? { nextSegmentId: following.segmentId } : {}),
+    ...(nextSegmentId ? { nextSegmentId } : {}),
   };
-  let notebook = phase === "failed" ? killNotebook(run.notebook) : run.notebook;
-  let execution = phase === "failed" || phase === "blocked" || phase === "cleared" ? createExecution() : scheduled.execution;
-  let nextWorld = world;
-  let clearedSegments = run.clearedSegments;
-  if (completedSegmentId) {
-    clearedSegments = [...run.clearedSegments, completedSegmentId];
-    if (following) {
-      nextWorld = following;
-      execution = enterEncounter(scheduled.execution);
-      phase = "running";
-      statusReason = null;
-      waitingStates = [];
-    }
+}
+
+/** Decides one step: one action or wait, the world's response, and what they lead to. */
+export function advanceStage(run: StageRun, dynamics: StageDynamics): StageRun {
+  if (run.phase !== "running" && run.phase !== "waiting") return run;
+  if (run.presentation) return run;
+  const turn = takeAction(run, dynamics.execute);
+  if (turn.phase === "running" && (turn.actions.length > 0 || turn.passive)) letWorldRespond(run, turn, dynamics.advance);
+  if (turn.phase === "waiting" && turn.actions.length === 0) stopRepeatedWait(run, turn);
+  if (turn.phase === "blocked" && !turn.events.some((event) => event.outcome === "blocked" || event.outcome === "clarification")) {
+    turn.events.push(note(run, turn, "blocked", "blocked", turn.statusReason ?? "현재 메모로 더 진행할 수 없어 안전한 곳에서 멈췄어요."));
   }
+
+  const completed = turn.phase !== "failed" && dynamics.segmentComplete(turn.world) ? turn.world.segmentId : undefined;
+  const stagnation = turn.phase === "running" && !completed ? stopRepeatedActions(run, turn) : undefined;
+  const following = completed ? dynamics.nextSegment(turn.world) : null;
+  if (completed && !following) turn.phase = "cleared";
+
+  const { events } = turn;
+  const presentation = presentTurn(run, turn, completed, following?.segmentId);
+  const phase = following ? "running" : turn.phase;
+  const revision = run.revision + 1;
+  const isQuiet = turn.actions.length === 0 && (phase === "blocked" || (events.length === 0 && phase === "running"));
+  const isRecorded = events.length > 0 || completed || phase === "waiting";
   return {
     ...run,
-    waitingStates,
+    waitingStates: following ? [] : turn.waitingStates,
     stagnation,
     revision,
-    world: nextWorld,
+    world: following ?? turn.world,
     phase,
-    statusReason,
-    execution,
-    notebook,
+    statusReason: following ? null : turn.statusReason,
+    execution: following ? enterEncounter(turn.execution) : phase === "running" || phase === "waiting" ? turn.execution : createExecution(),
+    notebook: phase === "failed" ? killNotebook(run.notebook) : run.notebook,
     events: [...run.events, ...events],
-    clearedSegments,
+    clearedSegments: completed ? [...run.clearedSegments, completed] : run.clearedSegments,
     history: {
       ...run.history,
       entries: [...run.history.entries, {
@@ -425,8 +452,8 @@ export function advanceStage(run: StageRun, dynamics: StageDynamics): StageRun {
         eventIds: events.map((event) => event.id),
       }],
     },
-    presentation: actions.length === 0 && (phase === "blocked" || (events.length === 0 && phase === "running")) ? null : presentation,
-    presentationHistory: events.length > 0 || completedSegmentId || phase === "waiting" ? [...run.presentationHistory, presentation] : run.presentationHistory,
+    presentation: isQuiet ? null : presentation,
+    presentationHistory: isRecorded ? [...run.presentationHistory, presentation] : run.presentationHistory,
   };
 }
 

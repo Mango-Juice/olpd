@@ -15,7 +15,7 @@
 | 행동 프로그램 검증과 대상 결합 | `src/campaign/validation.ts`, `src/campaign/bindings.ts` |
 | 진행과 활성 실행 저장 | `src/campaign/repository.ts`, `src/campaign/progress.ts` |
 | 저장 문서 형식, 이전 버전 변환 | `src/campaign/campaign-document.ts`, `src/campaign/campaign-migration.ts` |
-| 장면 그리기와 재생 시각 | `src/render/`, `src/components/useCanvasPlayback.ts` |
+| 장면 그리기와 재생 시각 | `src/render/`, `src/hooks/useCanvasPlayback.ts` |
 | 해석 API와 제공자 호출 | `api/`, `server/` |
 
 장 데이터에는 정답 문장이나 장면 ID에 따른 실행 분기를 두지 않는다. 1장과 후속 장은 판정 코어만 다르고 메모장, 입력, 재생, 점수, 기록 화면을 함께 쓴다. 자동 진행은 재생 완료 콜백으로만 다음 판단을 요청한다.

@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { stageDynamics, type CampaignStageDefinition } from "../campaign/level";
 import { acknowledgePresentation, advanceStage, resumeConsumedRules, type StageRun } from "../campaign/run";
-
-export function usePageHidden(): boolean {
-  const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
-  useEffect(() => {
-    const update = () => setHidden(document.hidden);
-    document.addEventListener("visibilitychange", update);
-    return () => document.removeEventListener("visibilitychange", update);
-  }, []);
-  return hidden;
-}
+import { usePageHidden } from "../hooks/usePageHidden";
 
 interface CampaignRunOptions {
   run: StageRun;

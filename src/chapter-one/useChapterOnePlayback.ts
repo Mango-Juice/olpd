@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { retry, startRun, step } from "../game/core";
+import { usePageHidden } from "../hooks/usePageHidden";
 import type { RunState } from "../game/types";
 import type { ChapterOneBridge, useChapterOneSave } from "./useChapterOneSave";
-
-export type ChapterOnePlayback = ReturnType<typeof useChapterOnePlayback>;
 
 /** Steps the saved run forward, one judgment per finished animation. */
 export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>, bridge: ChapterOneBridge) {
   const { stateRef, commit, conflict, conflictRef } = save;
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [hidden, setHidden] = useState(document.hidden);
+  const hidden = usePageHidden();
   const [animating, setAnimating] = useState(false);
   /** The hero is being reborn at the entrance rather than acting. */
   const [atEntrance, setAtEntrance] = useState(false);
@@ -19,11 +18,6 @@ export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>
   const stepMode = useRef(false);
   const presentedClears = useRef(new Set<string>());
 
-  useEffect(() => {
-    const update = () => setHidden(document.hidden);
-    document.addEventListener("visibilitychange", update);
-    return () => document.removeEventListener("visibilitychange", update);
-  }, []);
   useEffect(() => { if (conflict) setPaused(true); }, [conflict]);
 
   const presentCleared = useCallback((completed: RunState) => {
