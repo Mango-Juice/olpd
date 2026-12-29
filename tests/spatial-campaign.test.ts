@@ -13,8 +13,8 @@ function reload(run: StageRun): StageRun {
   expect(stored, `${run.world.segmentId}: a save no reload could read after "${run.statusReason}"`).not.toBeNull();
   return stored!;
 }
-function settle(run: StageRun, stage: typeof SPATIAL_STAGES[number], afterStep = (next: StageRun) => next): StageRun {
-  for(let i=0;i<512 && ['running','waiting'].includes(run.phase);i++) run=afterStep(advanceStage(acknowledgePresentation(run),stageDynamics(stage)));
+function settle(run: StageRun, stage: typeof SPATIAL_STAGES[number]): StageRun {
+  for(let i=0;i<512 && ['running','waiting'].includes(run.phase);i++) run=advanceStage(acknowledgePresentation(run),stageDynamics(stage));
   return acknowledgePresentation(run);
 }
 /** Plays one note in one scene, reading every step back from storage. */
@@ -75,8 +75,7 @@ describe('spatial campaign integration (explicit fixtures, no AI)', () => {
         learned.add(sceneId);
         run=writeStageProgram(run,spatialFixtureProgram(intent));
         if(run.phase==='failed') run=acknowledgePresentation(retryStage(run));
-        // Reading every step back is slow, and the steps are saved alike in every chapter.
-        run=settle(departStage(run),stage,stage.id===2?reload:undefined);
+        run=settle(departStage(run),stage);
         expect(run.notebook.instructions).toHaveLength(learned.size);
       }
       expect(run.phase,run.statusReason??'unfinished').toBe('cleared');
@@ -84,6 +83,21 @@ describe('spatial campaign integration (explicit fixtures, no AI)', () => {
       expect(parseStageRun(JSON.parse(JSON.stringify(run)))).not.toBeNull();
     });
   }
+
+  it('stays loadable at every step while its notes repeat across deaths and scenes', () => {
+    const stage = { ...SPATIAL_STAGES[0], segments: SPATIAL_STAGES[0].segments.slice(0, 2) };
+    let run = createCampaignRun('every-step', stage);
+    for (const { id } of stage.segments) {
+      if (run.phase === 'blocked') run = reload(abandonStage(run));
+      run = writeStageProgram(acknowledgePresentation(run), spatialFixtureProgram(SPATIAL_INTENT_CASES.find((intent) => intent.segmentId === id)!));
+      if (run.phase === 'failed') run = reload(retryStage(run));
+      run = departStage(acknowledgePresentation(run));
+      while (['running', 'waiting'].includes(run.phase)) run = reload(advanceStage(acknowledgePresentation(run), stageDynamics(stage)));
+      run = acknowledgePresentation(run);
+    }
+    expect(run.phase).toBe('cleared');
+    expect(run.notebook.deaths).toBe(1);
+  });
 
   it('saves a jump that misses its landing as a death, and the chapter goes on', () => {
     const run = playNote('04-v2-2', [{ kind: 'action', actor: 'hero', verb: 'jump', target: '04-v2-2-exit' }]);
