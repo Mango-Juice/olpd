@@ -11,11 +11,11 @@ import { parseWorldState } from "../src/campaign/world-validation.js";
 import { isCount, isRecord, isText } from "../src/game/values.js";
 import type { InstructionProgram, WorldState } from "../src/campaign/types.js";
 
-export const DEEPSEEK_CAMPAIGN_MODEL = "deepseek-flash";
+const DEEPSEEK_CAMPAIGN_MODEL = "deepseek-flash";
 export const DEEPSEEK_CAMPAIGN_TIMEOUT_MS = 8_000;
 export const DEEPSEEK_CAMPAIGN_PROMPT_VERSION = "campaign-deepseek-20-persistent-rules";
-export type DeepSeekTrace = (event: { kind: "request" | "response" | "rejection"; data: unknown }) => void;
-export interface DeepSeekOptions {
+type DeepSeekTrace = (event: { kind: "request" | "response" | "rejection"; data: unknown }) => void;
+interface DeepSeekOptions {
   apiKey?: string;
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;

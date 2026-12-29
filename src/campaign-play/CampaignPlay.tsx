@@ -42,7 +42,7 @@ import { activeInstructionId, captionText, footerStatus, programLabel } from "./
 import { useCampaignRun } from "./useCampaignRun";
 import "./CampaignPlay.css";
 
-export interface CampaignPlayProps {
+interface CampaignPlayProps {
   run: StageRun;
   stage: CampaignStageDefinition;
   settings: Settings;

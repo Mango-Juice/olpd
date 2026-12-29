@@ -2,7 +2,7 @@ import { acknowledgePresentation, advanceStage, departStage, retryStage, type St
 import type { Notebook } from "./notebook";
 import type { WorldEvent } from "./types";
 
-export type ProgramPreflight =
+type ProgramPreflight =
   | { kind: "clarification"; instructionId: string | null; reason: string }
   | { kind: "admissible"; limited: boolean };
 

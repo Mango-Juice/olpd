@@ -15,7 +15,7 @@ export function isRetiredChapterOne(state: unknown): boolean {
     && (state.tutorial === true || state.layoutVersion === undefined || state.layoutVersion === 1);
 }
 
-export interface ChapterOnePayload {
+interface ChapterOnePayload {
   kind: "legacy";
   save: { state: Record<string, unknown> };
 }

@@ -415,7 +415,7 @@ const BOOLEAN_MEANINGS: Record<string, readonly [string, string]> = {
   lowered: ["지선이 내려옴", "지선이 아직 내려오지 않음"],
 };
 
-export type PropertyVisibility = "shown" | "hidden" | "unknown";
+type PropertyVisibility = "shown" | "hidden" | "unknown";
 
 export function propertyVisibility(key: string): PropertyVisibility {
   if (HIDDEN_PROPERTIES.has(key)) return "hidden";

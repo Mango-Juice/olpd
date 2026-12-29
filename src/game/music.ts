@@ -9,7 +9,7 @@ import {
   type MusicTrack,
 } from "./music-config";
 
-export interface MusicPlaybackState {
+interface MusicPlaybackState {
   stageId: string;
   playing: boolean;
   /** Presentation-only arrangement. It never controls simulation timing. */

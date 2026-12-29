@@ -7,7 +7,7 @@ import type { StageId } from "../campaign/types";
 import type { StorageErrorCode, StorageResult } from "../game/storage";
 import type { Settings } from "../game/types";
 
-export type CampaignSnapshot = CampaignRepositorySnapshot<CampaignStoredRun>;
+type CampaignSnapshot = CampaignRepositorySnapshot<CampaignStoredRun>;
 
 const authority = campaignAuthority(resolveStage);
 

@@ -1,5 +1,5 @@
 /** Original synthesized foley. No media downloads, background autoplay, or sampled third-party assets. */
-export type SoundKind =
+type SoundKind =
   | "write"
   | "death"
   | "safe"
@@ -15,7 +15,7 @@ let noise: AudioBuffer | null = null;
 let muted = false;
 const MASTER_GAIN = 0.45;
 
-export type AudioReadyListener = (
+type AudioReadyListener = (
   context: AudioContext,
   destination: AudioNode,
 ) => void;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 
-export interface CanvasPlaybackFrame {
+interface CanvasPlaybackFrame {
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
   /** Zero while presentation is paused or the document is hidden. */

@@ -21,7 +21,7 @@ import { useCanvasPlayback } from "../hooks/useCanvasPlayback";
 import { PlaySceneHeading } from "./PlaySessionControls";
 import "./CampaignCanvas.css";
 
-export interface CampaignCanvasProps {
+interface CampaignCanvasProps {
   world: WorldState;
   scene: SceneComposition;
   title: string;

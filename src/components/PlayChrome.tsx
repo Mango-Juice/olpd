@@ -5,7 +5,7 @@ import type {
 } from "react";
 import "./PlayChrome.css";
 
-export interface PlayHeaderProps {
+interface PlayHeaderProps {
   actions: ReactNode;
   actionsLabel?: string;
 }
@@ -23,7 +23,7 @@ export function PlayHeader({ actions, actionsLabel = "게임 설정" }: PlayHead
   );
 }
 
-export interface PlayIntroProps {
+interface PlayIntroProps {
   eyebrow?: ReactNode;
   title?: ReactNode;
   description?: ReactNode;
@@ -60,7 +60,7 @@ export function PlayLayout({ children }: { children: ReactNode }) {
   return <main className="layout">{children}</main>;
 }
 
-export interface PlayStageProgressProps {
+interface PlayStageProgressProps {
   chapter: number;
   stages: readonly { id: string; title: string }[];
   currentId: string;
@@ -117,7 +117,7 @@ export function PlayStageProgress({
   );
 }
 
-export interface PlayNotebookProps {
+interface PlayNotebookProps {
   count: number;
   children: ReactNode;
   className?: string;
@@ -159,7 +159,7 @@ export function PlayNotebook({
   );
 }
 
-export interface PlayHintsProps {
+interface PlayHintsProps {
   hints: readonly string[];
   resetKey: string;
 }
@@ -210,7 +210,7 @@ export function PlayHints({ hints, resetKey }: PlayHintsProps) {
   );
 }
 
-export interface PlayComposerProps {
+interface PlayComposerProps {
   children: ReactNode;
   onSubmit: FormEventHandler<HTMLFormElement>;
   ariaLabel?: string;

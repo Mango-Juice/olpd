@@ -11,7 +11,7 @@ interface MemoryNotebookEntry {
 }
 
 /** Handlers answer false when nothing changed. */
-export interface MemoryNotebookProps {
+interface MemoryNotebookProps {
   entries: readonly MemoryNotebookEntry[];
   erasers: number;
   eraserCapacity?: number;

@@ -42,7 +42,7 @@ export interface ExecutionEvent {
   reason: string;
   repeated: boolean;
 }
-export interface HistoryEntryBase {
+interface HistoryEntryBase {
   revision: number;
   life: number;
 }

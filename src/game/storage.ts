@@ -36,7 +36,7 @@ export type StorageErrorCode =
   | "semantic"
   | "conflict";
 
-export interface StorageError {
+interface StorageError {
   code: StorageErrorCode;
   message: string;
   cause?: unknown;
@@ -45,7 +45,7 @@ export interface StorageError {
 export type StorageResult<T> =
   { ok: true; value: T } | { ok: false; error: StorageError };
 
-export interface MakeSaveOptions {
+interface MakeSaveOptions {
   writer: string;
   settings?: Settings;
   tutorialCompleted?: boolean;

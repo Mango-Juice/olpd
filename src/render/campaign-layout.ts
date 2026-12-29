@@ -37,7 +37,7 @@ export interface ActorLayout {
   rotation: number;
 }
 
-export interface SceneLayout {
+interface SceneLayout {
   actors: ActorLayout[];
   entities: CampaignEntityLayout[];
 }

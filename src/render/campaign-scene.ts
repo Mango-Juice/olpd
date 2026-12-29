@@ -16,7 +16,7 @@ import { drawBlockedMotif, drawHero } from "./scene";
 import { projectSpatialPoint, spatialBodyRect } from "./spatial-geometry";
 import { drawSpatialBody, drawSpatialContactEffect, drawSpatialDeviceSignal } from "./spatial-scene";
 
-export interface CampaignSceneOptions {
+interface CampaignSceneOptions {
   world: WorldState;
   scene: SceneComposition;
   time: number;

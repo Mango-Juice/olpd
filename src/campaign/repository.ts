@@ -36,18 +36,18 @@ import { isRetiredChapterOne, isRetiredChapterOnePayload } from "./retired-runs"
 const ONBOARDING_KEY = "one-line-per-death:legacy-onboarding:v1";
 const NO_LOCAL_SAVE: CampaignRepositoryResult<SaveData | null> = { ok: true, value: null };
 
-export interface CampaignWriteOptions {
+interface CampaignWriteOptions {
   /** Preferences accompanying a run are committed with that same atomic transition. */
   settings?: Settings;
   writer: string;
   expected: CampaignStamp;
 }
 
-export interface CampaignCompletionOptions extends CampaignWriteOptions {
+interface CampaignCompletionOptions extends CampaignWriteOptions {
   completedAt?: number;
 }
 
-export interface CampaignRepositoryOptions<Run extends object = object> {
+interface CampaignRepositoryOptions<Run extends object = object> {
   indexedDB?: IDBFactory | null;
   legacyStorage?: StorageLike | null;
   /** Converts a semantically valid v1 save into the repository's run union. */

@@ -47,7 +47,7 @@ interface JevResponse {
   usage: { input_tokens: number; output_tokens: number };
 }
 
-export interface JevResult {
+interface JevResult {
   interpretation: Interpretation;
   actionProbability: number;
   applicabilityCertainty: number;
@@ -55,7 +55,7 @@ export interface JevResult {
   latencyMs: number;
 }
 
-export function buildJevQuestions() {
+function buildJevQuestions() {
   const questions: Record<string, unknown> = {
     action: {
       type: "choice",

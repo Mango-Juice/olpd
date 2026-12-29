@@ -28,7 +28,7 @@ export interface DungeonPlaybackInput {
   onSceneModeChange?: (mode: "entrance" | "action") => void;
 }
 
-export interface DungeonFrame {
+interface DungeonFrame {
   hero: HeroFrame;
   observation: Observation;
   /** Darkness laid over the scene while the hero moves between rooms. */

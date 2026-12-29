@@ -14,7 +14,7 @@ export function readPublicProperty(world: WorldState, reference: EntityReference
   return [...world.facts].reverse().find((fact) => fact.attempt === world.attempt && fact.entity === reference.entity && fact.property === reference.property)?.value;
 }
 
-export type ReferenceResolution = { outcome: "valid"; action: PhysicalAction } | { outcome: "clarification"; reason: string };
+type ReferenceResolution = { outcome: "valid"; action: PhysicalAction } | { outcome: "clarification"; reason: string };
 
 /** A missing observation never falls back to the literal ID or the hidden live relation. */
 export function resolveActionReferences(world: WorldState, action: PhysicalAction): ReferenceResolution {

@@ -1,7 +1,7 @@
 import { isRecord } from "../src/game/values.js";
 import type { InstructionProgram, StageId, WorldState } from "../src/campaign/types.js";
 
-export interface CampaignInterpretRequest {
+interface CampaignInterpretRequest {
   text: string;
   stageId: StageId;
   runId: string;

@@ -6,14 +6,14 @@ export const MEMORY_DELETE_PENALTY = 3;
 export type MemoryDirection = "up" | "down";
 export type MemoryPlacement = "before" | "after";
 
-export interface MemoryPolicyState<Item> {
+interface MemoryPolicyState<Item> {
   instructions: Item[];
   canWrite: boolean;
   erasers: number;
   penaltyDeaths: number;
 }
 
-export interface MemoryDeleteResult<Item, State extends MemoryPolicyState<Item>> {
+interface MemoryDeleteResult<Item, State extends MemoryPolicyState<Item>> {
   state: State;
   deleted: Item | null;
   eraserCost: 0 | 1;

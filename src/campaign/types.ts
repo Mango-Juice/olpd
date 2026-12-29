@@ -33,7 +33,7 @@ export interface Actor {
   /** Persisted traversal cursor for an explicitly selected physical path. */
   route?: { target: EntityId; next: number };
 }
-export interface Fact {
+interface Fact {
   entity: EntityId;
   property: string;
   value: Scalar;
@@ -65,7 +65,7 @@ export interface EntityReference {
   source: "visible" | "remembered";
 }
 export type ActionReferenceRole = "target" | "destination" | "instrument";
-export interface EntityBinding {
+interface EntityBinding {
   kind: "public-kind";
   value: string;
 }

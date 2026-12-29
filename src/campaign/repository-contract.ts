@@ -2,7 +2,7 @@ import { isRecord, isText } from "../game/values";
 import { isStageId } from "./catalog";
 import type { CampaignRunReference, CampaignState } from "./progress";
 
-export type CampaignRepositoryErrorCode =
+type CampaignRepositoryErrorCode =
   | "unavailable"
   | "blocked"
   | "read"
@@ -12,7 +12,7 @@ export type CampaignRepositoryErrorCode =
   | "invalid-run"
   | "invalid-state";
 
-export interface CampaignRepositoryError {
+interface CampaignRepositoryError {
   code: CampaignRepositoryErrorCode;
   message: string;
   cause?: unknown;

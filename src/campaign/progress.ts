@@ -3,7 +3,7 @@ import type { Settings } from "../game/types";
 import { isRecord, isText } from "../game/values";
 import type { StageId } from "./types";
 
-export const CAMPAIGN_STATE_VERSION = 1 as const;
+const CAMPAIGN_STATE_VERSION = 1 as const;
 
 export interface CampaignRunReference {
   runId: string;
@@ -17,9 +17,9 @@ export interface CampaignCompletion {
   source: "campaign" | "legacy" | "content-recovery";
 }
 
-export type CampaignStageStatus = "locked" | "unlocked" | "completed";
+type CampaignStageStatus = "locked" | "unlocked" | "completed";
 
-export interface CampaignStageProgress {
+interface CampaignStageProgress {
   stageId: StageId;
   status: CampaignStageStatus;
   activeRun: CampaignRunReference | null;
@@ -43,7 +43,7 @@ export interface CampaignStamp {
   revision: number;
 }
 
-export type CampaignProgressErrorCode =
+type CampaignProgressErrorCode =
   | "invalid-state"
   | "invalid-run"
   | "locked"
@@ -70,7 +70,7 @@ export interface RunCompletionAuthority<Run> {
 
 const verifiedCompletion = Symbol("verified campaign run completion");
 
-export interface VerifiedRunCompletion<Run> {
+interface VerifiedRunCompletion<Run> {
   readonly run: Run;
   readonly reference: CampaignRunReference;
   readonly serialized: unknown;

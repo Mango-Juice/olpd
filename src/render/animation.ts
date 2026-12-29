@@ -4,7 +4,7 @@ import type { Verb } from "../campaign/types";
 import type { SpatialMotion } from "../campaign/spatial/types";
 import { projectSpatialPoint } from "./spatial-geometry";
 
-export type HeroPose =
+type HeroPose =
   | "idle"
   | "walk"
   | "jump"
@@ -49,8 +49,8 @@ export interface HeroFrame {
 
 export const FLOOR_Y = 402;
 export const START_X = 152;
-export const APPROACH_X = 430;
-export const EXIT_X = 836;
+const APPROACH_X = 430;
+const EXIT_X = 836;
 
 export const eventDuration = (event: ExecutionEvent) =>
   event.repeated ? 1400 : 4200;
@@ -131,7 +131,7 @@ export function campaignActorVerb(
   )?.verb ?? null;
 }
 
-export function campaignPresentationVerb(
+function campaignPresentationVerb(
   presentation: StagePresentation,
 ): Verb | null {
   return campaignEvent(presentation)?.verb ?? null;
@@ -191,7 +191,7 @@ const smooth = (value: number) => {
   return x * x * (3 - 2 * x);
 };
 
-export interface DetourPathPoint {
+interface DetourPathPoint {
   x: number;
   y: number;
   scale: number;
@@ -489,7 +489,7 @@ export function reviveHeroFrame(progress: number): HeroFrame {
   };
 }
 
-export interface CampaignHeroMotion {
+interface CampaignHeroMotion {
   presentation: StagePresentation;
   progress: number;
   from: { x: number; y: number; rotation: number };
@@ -668,7 +668,7 @@ export function spatialMotionPoint(motion: SpatialMotion, progress: number) {
     t: target };
 }
 
-export interface SpatialCampaignMotion extends CampaignHeroMotion {
+interface SpatialCampaignMotion extends CampaignHeroMotion {
   trace: SpatialMotion;
 }
 

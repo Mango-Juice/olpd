@@ -9,7 +9,7 @@ import type { Actor, Entity, WorldState } from "../src/campaign/types.js";
 import type { StageId } from "../src/campaign/types.js";
 
 export const CAMPAIGN_HTTP_BODY_LIMIT = 256 * 1024;
-export type CampaignStageResolver = (id: StageId) => CampaignStageDefinition | null;
+type CampaignStageResolver = (id: StageId) => CampaignStageDefinition | null;
 export interface CampaignInterpretOptions {
   signal?: AbortSignal;
   interpret?: typeof interpretCampaignWithDeepSeek;

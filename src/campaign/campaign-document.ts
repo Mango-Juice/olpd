@@ -11,7 +11,7 @@ import {
 } from "./repository-contract";
 import { isRetiredRunRecord } from "./retired-runs";
 
-export const DOCUMENT_VERSION = 5;
+const DOCUMENT_VERSION = 5;
 
 export interface StoredRun {
   reference: CampaignRunReference;
