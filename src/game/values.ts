@@ -1,0 +1,26 @@
+/** Shape checks shared by every boundary that reads saved or received JSON. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Rejects blank strings as well as other types. */
+export function isText(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+export function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+export function isScalar(value: unknown): value is string | number | boolean {
+  return typeof value === "string" || typeof value === "boolean" || isFiniteNumber(value);
+}
+
+/** A safe integer that is zero or greater. */
+export function isCount(value: unknown): value is number {
+  return isFiniteNumber(value) && Number.isSafeInteger(value) && value >= 0;
+}
+
+export function isOneOf(value: unknown, options: readonly string[]): boolean {
+  return options.includes(String(value));
+}

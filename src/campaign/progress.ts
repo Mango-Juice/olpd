@@ -1,5 +1,6 @@
 import { STAGES, isStageId } from "./catalog";
 import type { Settings } from "../game/types";
+import { isRecord, isText } from "../game/values";
 import type { StageId } from "./types";
 
 export const CAMPAIGN_STATE_VERSION = 1 as const;
@@ -84,14 +85,6 @@ function failure(
   return { ok: false, error: { code, message } };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0;
-}
-
 function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
@@ -112,7 +105,7 @@ function validSettings(value: unknown): value is Settings | null {
 function validRunReference(value: unknown): value is CampaignRunReference {
   return (
     isRecord(value) &&
-    isNonEmptyString(value.runId) &&
+    isText(value.runId) &&
     isStageId(value.stageId)
   );
 }
@@ -146,7 +139,7 @@ export function validateCampaignState(
   if (
     !isRecord(value) ||
     value.version !== CAMPAIGN_STATE_VERSION ||
-    !isNonEmptyString(value.writer) ||
+    !isText(value.writer) ||
     !isNonNegativeInteger(value.revision) ||
     !Array.isArray(value.stages) ||
     value.stages.length !== STAGES.length ||
@@ -228,7 +221,7 @@ export function validateCampaignState(
 }
 
 export function createCampaignState(writer: string): CampaignState {
-  if (!isNonEmptyString(writer)) {
+  if (!isText(writer)) {
     throw new Error("캠페인 작성자 ID가 필요합니다.");
   }
   return {
@@ -253,7 +246,7 @@ export function updateCampaignSettings(
 ): CampaignProgressResult<CampaignState> {
   const valid = validateCampaignState(state);
   if (!valid.ok) return valid;
-  if (!isNonEmptyString(writer) || !validSettings(settings) || settings === null) {
+  if (!isText(writer) || !validSettings(settings) || settings === null) {
     return failure("invalid-state", "캠페인 설정 값이 올바르지 않습니다.");
   }
   return {
@@ -320,7 +313,7 @@ export function setActiveRun(
 ): CampaignProgressResult<CampaignState> {
   const valid = validateCampaignState(state);
   if (!valid.ok) return valid;
-  if (!isNonEmptyString(writer) || !validRunReference(run)) {
+  if (!isText(writer) || !validRunReference(run)) {
     return failure("invalid-run", "활성 실행 참조가 올바르지 않습니다.");
   }
   const stage = valid.value.stages[run.stageId - 1];
@@ -358,7 +351,7 @@ export function completeVerifiedRun<Run>(
   const valid = validateCampaignState(state);
   if (!valid.ok) return valid;
   if (
-    !isNonEmptyString(writer) ||
+    !isText(writer) ||
     !completion ||
     completion[verifiedCompletion] !== true ||
     !Number.isFinite(completedAt) ||

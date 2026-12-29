@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deepSeekPublicWorld } from "../server/campaign-deepseek";
+import { deepSeekPublicWorld } from "../server/campaign-world-context";
 import { makeEntity, makeWorld } from "../src/campaign/level";
 
 describe("campaign AI public context", () => {

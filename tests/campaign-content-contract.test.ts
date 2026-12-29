@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STAGES } from "../src/campaign/catalog";
 import { resolveStage } from "../src/campaign/registry";
-import { parseWorldState } from "../src/campaign/run-validation";
+import { parseWorldState } from "../src/campaign/world-validation";
 import { createCampaignRun } from "../src/campaign/run";
 import { campaignAuthority } from "../src/campaign/authority";
 import { resolveProgramBindings } from "../src/campaign/bindings";
@@ -11,18 +11,18 @@ import { ROOMS } from "../src/game/content";
 describe("implemented document content contract", () => {
   it("ships 60 compact scenes with revised IDs and valid fresh saves", () => {
     let total = ROOMS.length;
-    expect(STAGES[0]).toMatchObject({ segments: 6, coreSegments: 6, onboardingSegments: 0 });
+    expect(STAGES[0]).toMatchObject({ segments: 6 });
     const authority = campaignAuthority(resolveStage);
     for (const summary of STAGES.slice(1)) {
       const stage = resolveStage(summary.id)!;
       expect(stage, summary.title).not.toBeNull();
-      expect(stage.segments).toHaveLength(summary.coreSegments);
+      expect(stage.segments).toHaveLength(summary.segments);
       expect(stage.contentRevision).toBe("spatial-v1");
       const scenes = stage.segments;
       total += scenes.length;
       expect(scenes).toHaveLength(summary.segments);
       expect(new Set(scenes.map((scene) => scene.id)).size).toBe(scenes.length);
-      expect(stage.segments.map((scene) => scene.id)).toEqual(Array.from({ length: summary.coreSegments }, (_, index) => `${String(stage.id).padStart(2, "0")}-v2-${index + 1}`));
+      expect(stage.segments.map((scene) => scene.id)).toEqual(Array.from({ length: summary.segments }, (_, index) => `${String(stage.id).padStart(2, "0")}-v2-${index + 1}`));
       const run = createCampaignRun(`content-contract-${stage.id}`, stage);
       expect(authority.parse({ kind: "world", run }), `fresh ${stage.id}`).not.toBeNull();
       for (const scene of scenes) {

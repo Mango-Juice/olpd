@@ -9,6 +9,7 @@ import {
   type MemoryDirection,
   type MemoryPlacement,
 } from "../game/memory.js";
+import { programEntities } from "./program-entities.js";
 import type { InstructionProgram } from "./types";
 
 export const CAMPAIGN_INPUT_LIMIT = 500;
@@ -106,28 +107,7 @@ function canonicalNode(program: InstructionProgram, node: InstructionProgram["bo
 }
 
 function selectorSignature(program: InstructionProgram): string[] {
-  const ids = new Set<string>();
-  const add = (id: string | undefined) => {
-    const canonical = canonicalId(program, id);
-    if (canonical) ids.add(canonical);
-  };
-  const predicate = (value: NonNullable<InstructionProgram["condition"]>) => {
-    if (value.kind === "property" || value.kind === "visible") add(value.entity);
-    else if (value.kind === "not") predicate(value.predicate);
-    else value.predicates.forEach(predicate);
-  };
-  const node = (value: InstructionProgram["body"]) => {
-    if (value.kind === "action") {
-      add(value.target); add(value.destination); add(value.instrument);
-      Object.values(value.references ?? {}).forEach((reference) => add(reference?.entity));
-    } else if (value.kind === "wait") predicate(value.until);
-    else if (value.kind === "until") { predicate(value.condition); node(value.body); }
-    else if (value.kind === "if") { predicate(value.condition); node(value.then); if (value.otherwise) node(value.otherwise); }
-    else value.children.forEach(node);
-  };
-  if (program.condition) predicate(program.condition);
-  node(program.body);
-  return [...ids].sort();
+  return [...new Set(programEntities(program).map((id) => canonicalId(program, id)!))].sort();
 }
 
 function applicabilitySignature(program: InstructionProgram): string {

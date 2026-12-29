@@ -16,6 +16,7 @@ import type {
   SaveData,
   Settings,
 } from "./types";
+import { isRecord } from "./values";
 
 export const STORAGE_KEY = "one-line-per-death:save";
 
@@ -77,10 +78,6 @@ export function browserStorage(): StorageLike | null {
   } catch {
     return null;
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isInteger(value: unknown, minimum = 0): value is number {

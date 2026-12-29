@@ -2,7 +2,7 @@ import { parseCampaignInterpretRequest, type CampaignInterpretResult } from "./c
 import { interpretCampaignWithDeepSeek } from "./campaign-deepseek.js";
 import { ApiError } from "./errors.js";
 import { enforceRateLimit } from "./rate-limit.js";
-import { parseWorldState } from "../src/campaign/run-validation.js";
+import { parseWorldState } from "../src/campaign/world-validation.js";
 import { resolveStage } from "../src/campaign/registry.js";
 import { segmentsByNaming, type CampaignStageDefinition } from "../src/campaign/level.js";
 import type { Actor, Entity, WorldState } from "../src/campaign/types.js";
