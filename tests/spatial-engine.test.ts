@@ -9,8 +9,8 @@ import type { PhysicalAction, WorldState } from '../src/campaign/types';
 
 function scene(partial: Partial<SpatialSceneDefinition> = {}): SpatialSceneDefinition {
   const region = '02-test';
-  return { id: region, title: 'test', goal: 'reach', entities: [makeEntity('exit', 'exit', region, 9)],
-    surfaces: [{ from: 0, to: 10, y: 0 }], bodies: [], goals: [], defaultTarget: 'exit', ...partial };
+  return { id: region, title: 'test', goal: 'reach', hero: { x: 0 }, entities: [makeEntity('exit', 'exit', region, 9)],
+    surfaces: [{ from: 0, to: 10, y: 0 }], bodies: [], goals: [], ...partial };
 }
 function chapter(definition: SpatialSceneDefinition): SpatialChapterDefinition {
   return { id: 2, title: 'test', objective: 'test', scenes: [definition], story: { afterSegment: definition.id, object: 'exit', text: '' } };
@@ -119,7 +119,7 @@ describe('shared spatial engine', () => {
   it('cannot pass through a spring door while holding the fixed door open', () => {
     const door = makeEntity('door', 'door', '02-test', 4, { properties: { open: false } });
     const definition = chapter(scene({ entities: [door, makeEntity('exit', 'exit', '02-test', 9)],
-      hero: { location: { region: '02-test', x: 3.5, y: 0 } },
+      hero: { x: 3.5 },
       bodies: [{ entity: 'door', width: 0.5, height: 2, kind: 'solid', active: { kind: 'property', entity: 'door', property: 'open', value: false } }],
       interactions: [{ kind: 'door', entity: 'door', spring: true }] }));
     const opened = executeSpatialAction(worldOf(definition.scenes[0]), act('open', 'door'), definition);
@@ -144,7 +144,7 @@ describe('shared spatial engine', () => {
     const shelf = makeEntity('shelf', 'shelf', '02-test', 2.5, { location: { region: '02-test', x: 2.5, y: 1 } });
     const platform = makeEntity('platform', 'platform', '02-test', 3);
     const definition = chapter(scene({ entities: [handle, ladder, shelf, platform],
-      hero: { location: { region: '02-test', x: 1.5, y: 0 } },
+      hero: { x: 1.5 },
       bodies: [{ entity: 'platform', width: 3, height: 0.2, kind: 'solid' }],
       interactions: [{ kind: 'handle', entity: 'handle' }, { kind: 'ladder', entity: 'ladder', destination: 'shelf' },
         { kind: 'transport', entity: 'platform', from: { x: 3, y: 0 }, to: { x: 4, y: 0 }, period: 2 }] }));
@@ -164,7 +164,7 @@ describe('shared spatial engine', () => {
   it('replays a ladder climb from where the actor stood before the last stride', () => {
     const ladder = makeEntity('ladder', 'ladder', '02-test', 2.5);
     const shelf = makeEntity('shelf', 'shelf', '02-test', 2.8, { location: { region: '02-test', x: 2.8, y: 2 } });
-    const definition = chapter(scene({ entities: [ladder, shelf], hero: { location: { region: '02-test', x: 1.5, y: 0 } },
+    const definition = chapter(scene({ entities: [ladder, shelf], hero: { x: 1.5 },
       interactions: [{ kind: 'ladder', entity: 'ladder', destination: 'shelf' }] }));
     const climb = executeSpatialAction(worldOf(definition.scenes[0]), act('climb', 'ladder'), definition);
     expect(climb.outcome).toBe('done');
@@ -176,7 +176,7 @@ describe('shared spatial engine', () => {
     const platform = makeEntity('platform', 'platform', '02-test', 1.5);
     const door = makeEntity('door', 'door', '02-test', 4, { properties: { open: false } });
     const definition = chapter(scene({ entities: [handle, platform, door],
-      hero: { location: { region: '02-test', x: 1.5, y: 0 } },
+      hero: { x: 1.5 },
       interactions: [{ kind: 'handle', entity: 'handle' },
         { kind: 'transport', entity: 'platform', from: { x: 1.5, y: 0 }, to: { x: 3.5, y: 0 }, period: 2 }],
       rules: [{ when: { kind: 'holding', actor: 'hero', entity: 'handle' },

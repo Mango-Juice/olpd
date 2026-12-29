@@ -1,11 +1,11 @@
 import { makeHero, makeWorld, type CampaignStageDefinition } from '../level.js';
-import type { WorldState } from '../types';
+import type { Actor, WorldState } from '../types';
 import { executeSpatialAction } from './actions.js';
 import { isCarried } from './collision.js';
 import { depthOf, spatialCondition } from './conditions.js';
 import { advanceSpatialWorld } from './dynamics.js';
 import { applyRules } from './mechanisms.js';
-import type { SpatialChapterDefinition, SpatialSceneDefinition } from './types';
+import type { SceneActor, SpatialChapterDefinition, SpatialSceneDefinition } from './types';
 
 type CarryLink = NonNullable<SpatialSceneDefinition['carry']>[number];
 
@@ -25,11 +25,10 @@ export function createSpatialStage(chapter: SpatialChapterDefinition): CampaignS
 }
 
 function enterScene(chapter: SpatialChapterDefinition, scene: SpatialSceneDefinition, previous: WorldState | null | undefined): WorldState {
-  const hero = Object.assign(makeHero(scene.id), scene.hero, { location: startLocation(scene, scene.hero) });
-  const world = makeWorld(chapter.id, scene.id, structuredClone(scene.entities), hero);
-  if (scene.keeper) {
-    world.actors.keeper = { ...makeHero(scene.id), id: 'keeper', ...scene.keeper, location: startLocation(scene, scene.keeper) };
-  }
+  const entities = structuredClone(scene.entities);
+  for (const entity of entities) entity.location.region = scene.id;
+  const world = makeWorld(chapter.id, scene.id, entities, startActor(scene, 'hero', scene.hero));
+  if (scene.keeper) world.actors.keeper = startActor(scene, 'keeper', scene.keeper);
   for (const link of scene.carry ?? []) carryOver(link, previous, world);
   for (const actor of Object.values(world.actors)) {
     actor.carrying = actor.carrying.filter((id) => world.entities[id]?.parent === actor.id);
@@ -41,8 +40,8 @@ function enterScene(chapter: SpatialChapterDefinition, scene: SpatialSceneDefini
   return world;
 }
 
-function startLocation(scene: SpatialSceneDefinition, actor: SpatialSceneDefinition['hero']) {
-  return { region: scene.id, x: actor?.location?.x ?? 0, y: actor?.location?.y ?? 0 };
+function startActor(scene: SpatialSceneDefinition, id: 'hero' | 'keeper', { x, y = 0, ...rest }: SceneActor): Actor {
+  return { ...makeHero(scene.id), id, ...rest, location: { region: scene.id, x, y } };
 }
 
 /** Continues an object of the previous scene in this one: its state, and its place when it is the same object. */

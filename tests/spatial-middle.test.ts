@@ -40,7 +40,6 @@ describe('5–7장 공간 저작 데이터', () => {
         expect(scene.entities.length, scene.id).toBeLessThanOrEqual(4);
         expect(scene.entities.length, scene.id).toBeGreaterThan(0);
         expect(scene.surfaces.length, scene.id).toBeGreaterThan(0);
-        expect(scene.entities.some((entity) => entity.id === scene.defaultTarget), scene.id).toBe(true);
         expect(new Set(scene.entities.map((entity) => entity.id)).size, scene.id).toBe(scene.entities.length);
         expect(SPATIAL_MIDDLE_CASES.some((item) => item.segmentId === scene.id), scene.id).toBe(true);
       }
@@ -111,13 +110,15 @@ describe('5–7장 공간 저작 데이터', () => {
     expect(released.motion?.kind).toBe('crush');
   });
 
-  it.each(['05-v2-4', '05-v2-6', '06-v2-4', '07-v2-5', '07-v2-6'])('%s에서 범용 걷기는 퍼즐을 완성하지 못한다', (id) => {
+  it.each([
+    ['05-v2-4', '05-v2-4-exit'], ['05-v2-6', '05-v2-6-exit'], ['06-v2-4', '06-v2-4-exit'], ['07-v2-5', '07-v2-5-bank'], ['07-v2-6', '07-v2-6-exit'],
+  ])('%s에서 범용 걷기는 퍼즐을 완성하지 못한다', (id, target) => {
     const chapter = Number(id.slice(0, 2));
     const stage = SPATIAL_MIDDLE_STAGES.find((item) => item.id === chapter)!;
     const segment = stage.segments.find((item) => item.id === id)!;
     let world = segment.enter(null);
     for (let n = 0; n < 30 && !segment.complete(world); n++) {
-      const result = segment.execute!(world, { kind: 'action', actor: 'hero', verb: 'move', target: SPATIAL_MIDDLE_DEFINITIONS.find((item) => item.id === chapter)!.scenes.find((item) => item.id === id)!.defaultTarget });
+      const result = segment.execute!(world, { kind: 'action', actor: 'hero', verb: 'move', target });
       world = result.world;
       if (result.outcome === 'blocked' || result.outcome === 'failure') break;
     }
@@ -126,10 +127,9 @@ describe('5–7장 공간 저작 데이터', () => {
 
   it.each(['05-v2-4', '05-v2-5', '05-v2-6'])('%s에서 처음부터 계속 뛰어서는 퍼즐을 완성하지 못한다', (id) => {
     const segment = SPATIAL_MIDDLE_STAGES[0].segments.find((item) => item.id === id)!;
-    const target = SPATIAL_MIDDLE_DEFINITIONS[0].scenes.find((item) => item.id === id)!.defaultTarget;
     let world = segment.enter(null);
     for (let n = 0; n < 30 && !segment.complete(world); n++) {
-      const result = segment.execute!(world, { kind: 'action', actor: 'hero', verb: 'jump', target });
+      const result = segment.execute!(world, { kind: 'action', actor: 'hero', verb: 'jump', target: `${id}-exit` });
       world = result.world;
       if (result.outcome === 'blocked' || result.outcome === 'failure') break;
     }
