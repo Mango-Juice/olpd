@@ -1,6 +1,7 @@
 import type { Entity } from "../campaign/types";
 import type { CampaignEntityLayout } from "./campaign-layout";
 import { PALETTE as C } from "./palette";
+import { roundedRect } from "./shapes";
 
 type Shape = (ctx: CanvasRenderingContext2D, entity: Entity) => void;
 
@@ -15,18 +16,6 @@ const MATERIAL: Record<Entity["material"], string> = {
   water: "#4b91ac",
   light: C.gold,
 };
-
-export function roundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, width, height, radius);
-}
 
 /** Joins an object to the fixture it was placed on. */
 export function drawConnection(ctx: CanvasRenderingContext2D, from: CampaignEntityLayout, to: CampaignEntityLayout) {

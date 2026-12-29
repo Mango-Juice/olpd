@@ -2,7 +2,7 @@ import { OBSERVATIONS } from "../game/content";
 import type { ExecutionEvent, Observation, Phase } from "../game/types";
 import { eventDuration, eventHeroFrame, idleHeroFrame, reviveHeroFrame, soundCuesBetween, type HeroFrame, type SoundCue } from "./animation";
 import { advancePlaybackTimeline, type PlaybackTimeline } from "./playback-timeline";
-import { VIEW_WIDTH } from "./scene";
+import { VIEW_WIDTH } from "./dungeon-backdrop";
 
 interface Timed {
   elapsed: number;

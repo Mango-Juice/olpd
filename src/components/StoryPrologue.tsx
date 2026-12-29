@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { idleHeroFrame } from "../render/animation";
-import { drawHero } from "../render/scene";
+import { drawHero } from "../render/hero";
 import "./StoryPrologue.css";
 
 export function StoryPrologue({

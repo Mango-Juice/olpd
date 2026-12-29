@@ -3,7 +3,9 @@ import { ACTION_LABELS, OBSERVATIONS } from "../game/content";
 import type { ExecutionEvent } from "../game/types";
 import { useCanvasPlayback } from "../hooks/useCanvasPlayback";
 import { DungeonPlayback, type DungeonPlaybackInput } from "../render/dungeon-playback";
-import { onHeroSpriteReady, renderScene, VIEW_HEIGHT, VIEW_WIDTH } from "../render/scene";
+import { VIEW_HEIGHT, VIEW_WIDTH } from "../render/dungeon-backdrop";
+import { onHeroSpriteReady } from "../render/hero";
+import { renderScene } from "../render/scene";
 
 interface DungeonCanvasProps extends DungeonPlaybackInput {
   paused: boolean;

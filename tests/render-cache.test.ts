@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { drawDungeonBackdrop } from "../src/render/scene";
+import { drawDungeonBackdrop } from "../src/render/dungeon-backdrop";
 
 type Transform = { a: number; b: number; c: number; d: number; e: number; f: number };
 type Calls = { gradients: number; images: number; vines: number; placements?: unknown[][]; transforms?: number[][] };

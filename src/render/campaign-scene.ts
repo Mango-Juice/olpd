@@ -12,7 +12,7 @@ import { drawConnection, drawEntityShape, drawKeeper, drawWornLetter } from "./c
 import { drawBackdrop } from "./campaign-backdrop";
 import { cachedLayout, type ActorLayout, type CampaignEntityLayout } from "./campaign-layout";
 import { PALETTE as C } from "./palette";
-import { drawBlockedMotif, drawHero } from "./scene";
+import { drawBlockedMotif, drawHero } from "./hero";
 import { projectSpatialPoint, spatialBodyRect } from "./spatial-geometry";
 import { drawSpatialBody, drawSpatialContactEffect, drawSpatialDeviceSignal } from "./spatial-scene";
 

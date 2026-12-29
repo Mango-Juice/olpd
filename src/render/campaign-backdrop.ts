@@ -1,7 +1,7 @@
 import type { SceneComposition } from "../campaign/level";
 import type { WorldState } from "../campaign/types";
 import { CAMPAIGN_VIEW_HEIGHT, CAMPAIGN_VIEW_WIDTH } from "./campaign-layout";
-import { drawDungeonBackdrop } from "./scene";
+import { drawDungeonBackdrop } from "./dungeon-backdrop";
 import { drawSpatialTerrain } from "./spatial-scene";
 
 type Backdrop = (ctx: CanvasRenderingContext2D, world: WorldState, drift: number) => void;
