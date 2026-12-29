@@ -12,6 +12,7 @@ import type {
   ExecutionEvent,
   Instruction,
   ObservationId,
+  Room,
   RunState,
   SaveData,
   Settings,
@@ -154,6 +155,41 @@ function sameEvent(left: ExecutionEvent, right: ExecutionEvent): boolean {
   );
 }
 
+/** Keeps the note list (highest priority first) that the entries so far describe. */
+function applyHistoryEntry(entry: Record<string, unknown>, notes: Instruction[], usedIds: Set<string>): boolean {
+  switch (entry.kind) {
+    case "write": {
+      const { instruction } = entry;
+      if (!validInstruction(instruction) || usedIds.has(instruction.id)) return false;
+      usedIds.add(instruction.id);
+      notes.unshift(instruction);
+      return true;
+    }
+    case "delete": {
+      const index = notes.findIndex(({ id }) => id === entry.instructionId);
+      const paidWithEraser = entry.eraserCost === 1 && entry.deathCost === 0;
+      const paidWithDeaths = entry.eraserCost === 0 && entry.deathCost === CONFIG.deletionPenalty;
+      if (index < 0 || notes[index].text !== entry.instructionText || (!paidWithEraser && !paidWithDeaths)) return false;
+      notes.splice(index, 1);
+      return true;
+    }
+    case "reorder": {
+      const { from, to } = entry;
+      if (!isInteger(from) || !isInteger(to) || from === to || from >= notes.length || to >= notes.length) return false;
+      if (notes[from].id !== entry.instructionId || notes[from].text !== entry.instructionText) return false;
+      notes.splice(to, 0, ...notes.splice(from, 1));
+      return true;
+    }
+    case "action":
+    case "revive":
+    case "abandon":
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** The history must lead from its first notes to exactly the saved notes and events. */
 function validHistory(value: unknown, state: RunState): boolean {
   if (
     !isRecord(value) ||
@@ -161,279 +197,116 @@ function validHistory(value: unknown, state: RunState): boolean {
     typeof value.complete !== "boolean" ||
     !Array.isArray(value.initialInstructions) ||
     !value.initialInstructions.every(validInstruction) ||
+    !hasDistinctIds(value.initialInstructions) ||
     !Array.isArray(value.entries)
-  ) {
+  )
     return false;
-  }
 
-  const initialInstructions = value.initialInstructions as Instruction[];
-  const knownInstructions = new Map<string, Instruction>();
-  for (const instruction of initialInstructions) {
-    if (knownInstructions.has(instruction.id)) return false;
-    knownInstructions.set(instruction.id, instruction);
-  }
-
-  const activeHighToLow = [...initialInstructions].reverse();
+  const notes = [...value.initialInstructions].reverse();
+  const usedIds = new Set(notes.map(({ id }) => id));
+  const eventIds: unknown[] = [];
   let previousRevision = 0;
-  let eventIndex = 0;
-
-  for (const rawEntry of value.entries) {
+  for (const entry of value.entries as unknown[]) {
     if (
-      !isRecord(rawEntry) ||
-      !isInteger(rawEntry.revision, 1) ||
-      rawEntry.revision <= previousRevision ||
-      rawEntry.revision > state.revision ||
-      !isInteger(rawEntry.life, 1) ||
-      rawEntry.life > state.deaths + 1 ||
-      typeof rawEntry.kind !== "string"
-    ) {
+      !isRecord(entry) ||
+      !isInteger(entry.revision, previousRevision + 1) ||
+      entry.revision > state.revision ||
+      !isInteger(entry.life, 1) ||
+      entry.life > state.deaths + 1 ||
+      !applyHistoryEntry(entry, notes, usedIds)
+    )
       return false;
-    }
-    previousRevision = rawEntry.revision;
-
-    if (rawEntry.kind === "write") {
-      if (!validInstruction(rawEntry.instruction)) return false;
-      const instruction = rawEntry.instruction;
-      if (knownInstructions.has(instruction.id)) return false;
-      knownInstructions.set(instruction.id, instruction);
-      activeHighToLow.unshift(instruction);
-      continue;
-    }
-
-    if (rawEntry.kind === "delete") {
-      if (
-        !isNonEmptyString(rawEntry.instructionId) ||
-        !isNonEmptyString(rawEntry.instructionText) ||
-        !isInteger(rawEntry.eraserCost) ||
-        !isInteger(rawEntry.deathCost) ||
-        !(
-          (rawEntry.eraserCost === 1 && rawEntry.deathCost === 0) ||
-          (rawEntry.eraserCost === 0 &&
-            rawEntry.deathCost === CONFIG.deletionPenalty)
-        )
-      ) {
-        return false;
-      }
-      const known = knownInstructions.get(rawEntry.instructionId);
-      const activeIndex = activeHighToLow.findIndex(
-        (instruction) => instruction.id === rawEntry.instructionId,
-      );
-      if (
-        !known ||
-        known.text !== rawEntry.instructionText ||
-        activeIndex < 0
-      ) {
-        return false;
-      }
-      activeHighToLow.splice(activeIndex, 1);
-      continue;
-    }
-
-    if (rawEntry.kind === "reorder") {
-      if (
-        !isNonEmptyString(rawEntry.instructionId) ||
-        !isNonEmptyString(rawEntry.instructionText) ||
-        !isInteger(rawEntry.from) ||
-        !isInteger(rawEntry.to) ||
-        rawEntry.from >= activeHighToLow.length ||
-        rawEntry.to >= activeHighToLow.length ||
-        rawEntry.from === rawEntry.to
-      ) {
-        return false;
-      }
-      const known = knownInstructions.get(rawEntry.instructionId);
-      if (
-        !known ||
-        known.text !== rawEntry.instructionText ||
-        activeHighToLow[rawEntry.from]?.id !== rawEntry.instructionId
-      ) {
-        return false;
-      }
-      const [instruction] = activeHighToLow.splice(rawEntry.from, 1);
-      activeHighToLow.splice(rawEntry.to, 0, instruction);
-      continue;
-    }
-
-    if (rawEntry.kind === "action") {
-      if (
-        !isNonEmptyString(rawEntry.eventId) ||
-        state.events[eventIndex]?.id !== rawEntry.eventId
-      ) {
-        return false;
-      }
-      eventIndex += 1;
-      continue;
-    }
-
-    if (rawEntry.kind !== "revive" && rawEntry.kind !== "abandon") {
-      return false;
-    }
+    previousRevision = entry.revision;
+    if (entry.kind === "action") eventIds.push(entry.eventId);
   }
 
-  const currentHighToLow = [...state.instructions].reverse();
+  const savedNotes = [...state.instructions].reverse();
   return (
-    eventIndex === state.events.length &&
-    activeHighToLow.length === currentHighToLow.length &&
-    activeHighToLow.every(
-      (instruction, index) =>
-        instruction.id === currentHighToLow[index]?.id &&
-        instruction.text === currentHighToLow[index]?.text,
-    )
+    eventIds.length === state.events.length &&
+    eventIds.every((id, index) => id === state.events[index].id) &&
+    notes.length === savedNotes.length &&
+    notes.every(({ id, text }, index) => id === savedNotes[index].id && text === savedNotes[index].text)
   );
 }
 
-function validState(value: unknown): value is RunState {
-  if (
-    !isRecord(value) ||
-    !isNonEmptyString(value.id) ||
-    !PHASES.has(value.phase as string)
-  )
-    return false;
-  if (typeof value.tutorial !== "boolean" || !isInteger(value.tutorialStep))
-    return false;
-  if (value.layoutVersion !== undefined && value.layoutVersion !== 1 && value.layoutVersion !== 2 && value.layoutVersion !== 3)
-    return false;
-  if (value.tutorial && (value.layoutVersion === 2 || value.layoutVersion === 3)) return false;
-  if (
-    !Array.isArray(value.instructions) ||
-    !value.instructions.every(validInstruction)
-  )
-    return false;
-  const instructionIds = value.instructions.map(
-    (instruction) => instruction.id,
+function hasDistinctIds(items: readonly { id: string }[]): boolean {
+  return new Set(items.map(({ id }) => id)).size === items.length;
+}
+
+/** Every field has its own type and range. How the fields fit together is checked afterwards. */
+function hasStateFields(value: unknown): value is RunState {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value.id) &&
+    PHASES.has(value.phase as string) &&
+    [undefined, 1, 2, 3].includes(value.layoutVersion as number | undefined) &&
+    typeof value.tutorial === "boolean" &&
+    typeof value.canWrite === "boolean" &&
+    [value.tutorialStep, value.room, value.point, value.deaths, value.penaltyDeaths, value.erasers, value.revision]
+      .every((count) => isInteger(count)) &&
+    (value.erasers as number) <= CONFIG.initialErasers &&
+    (value.penaltyDeaths as number) % CONFIG.deletionPenalty === 0 &&
+    Array.isArray(value.instructions) &&
+    value.instructions.every(validInstruction) &&
+    hasDistinctIds(value.instructions) &&
+    Array.isArray(value.events) &&
+    value.events.every(validEvent) &&
+    hasDistinctIds(value.events) &&
+    (value.lastEvent === null || validEvent(value.lastEvent)) &&
+    Array.isArray(value.seen) &&
+    value.seen.every((item) => typeof item === "string") &&
+    new Set(value.seen).size === value.seen.length
   );
-  if (new Set(instructionIds).size !== instructionIds.length) return false;
-  if (
-    !isInteger(value.room) ||
-    !isInteger(value.point) ||
-    !isInteger(value.deaths) ||
-    !isInteger(value.penaltyDeaths) ||
-    !isInteger(value.erasers) ||
-    !isInteger(value.revision)
-  )
-    return false;
-  if (
-    value.erasers > CONFIG.initialErasers ||
-    value.penaltyDeaths % CONFIG.deletionPenalty !== 0
-  )
-    return false;
-  if (
-    typeof value.canWrite !== "boolean" ||
-    !Array.isArray(value.events) ||
-    !value.events.every(validEvent)
-  )
-    return false;
-  if (
-    !Array.isArray(value.seen) ||
-    !value.seen.every((item) => typeof item === "string")
-  )
-    return false;
-  if (value.lastEvent !== null && !validEvent(value.lastEvent)) return false;
-  const lastEvent = value.lastEvent as ExecutionEvent | null;
-  if (new Set(value.seen).size !== value.seen.length) return false;
-  const events = value.events as ExecutionEvent[];
-  const eventIds = events.map((event) => event.id);
-  if (new Set(eventIds).size !== eventIds.length) return false;
-  if (
-    lastEvent !== null &&
-    (!events.at(-1) || !sameEvent(events.at(-1)!, lastEvent))
-  )
-    return false;
-  if (value.canWrite && value.phase !== "ready" && value.phase !== "dead")
-    return false;
-  const rooms = value.tutorial
-    ? [TUTORIAL_ROOM]
-    : roomsForRun({ layoutVersion: value.layoutVersion as RunState["layoutVersion"] });
-  if (
-    events.some((event) => {
-      const point = rooms[event.room]?.points[event.point];
-      return point === undefined || point !== event.observation;
-    })
-  )
-    return false;
-  if (value.tutorial) {
-    if (value.room !== 0 || value.point > TUTORIAL_ROOM.points.length)
-      return false;
-    if (
-      value.point === TUTORIAL_ROOM.points.length &&
-      value.phase !== "practice"
-    )
-      return false;
-    if (
-      value.phase === "practice" &&
-      (value.point !== TUTORIAL_ROOM.points.length ||
-        value.instructions.length !== 2 ||
-        value.tutorialStep < 5 ||
-        value.tutorialStep > 8)
-    )
-      return false;
-    if (value.phase === "cleared") return false;
-  } else {
-    if (value.room >= rooms.length) return false;
-    const roomLength = rooms[value.room]?.points.length ?? 0;
-    if (value.point > roomLength) return false;
-    if (
-      value.point === roomLength &&
-      (value.phase !== "cleared" || value.room !== rooms.length - 1)
-    )
-      return false;
-    if (
-      value.phase === "cleared" &&
-      (value.room !== rooms.length - 1 || value.point !== roomLength)
-    )
-      return false;
-    if (value.phase === "practice") return false;
-  }
-  if (
-    value.history !== undefined &&
-    !validHistory(value.history, value as unknown as RunState)
-  )
-    return false;
+}
+
+/** Only a cleared run stands past the last point, and only in the last room. */
+function validPosition({ phase, room, point }: RunState, rooms: readonly Room[]): boolean {
+  if (phase === "practice" || room >= rooms.length) return false;
+  const { length } = rooms[room].points;
+  const cleared = phase === "cleared";
+  return point <= length && (point === length) === cleared && (!cleared || room === rooms.length - 1);
+}
+
+function validTutorialPosition({ phase, room, point, layoutVersion, instructions, tutorialStep }: RunState): boolean {
+  if (phase === "cleared" || room !== 0 || layoutVersion === 2 || layoutVersion === 3) return false;
+  const { length } = TUTORIAL_ROOM.points;
+  const practicing = phase === "practice";
+  return point <= length && (point === length) === practicing
+    && (!practicing || (instructions.length === 2 && tutorialStep >= 5 && tutorialStep <= 8));
+}
+
+/** A dead or blocked run needs a cause: its last event, a missing instruction, or giving up. */
+function validStop({ phase, room, point, instructions, lastEvent, history }: RunState, rooms: readonly Room[]): boolean {
+  if (phase !== "dead" && phase !== "blocked") return true;
+  if (lastEvent?.outcome === "blocked") return true;
+  if (phase === "dead" && lastEvent?.outcome === "death") return true;
   // A missing instruction stops the run without creating an action event.
   // Earlier safe events may remain in lastEvent, but none may describe the
-  // current position, and a blocked save must still have no matching note.
-  const noActionAtCurrentPoint =
-    lastEvent === null ||
-    (lastEvent.outcome === "safe" &&
-      (lastEvent.room !== value.room || lastEvent.point !== value.point));
-  const currentPoint = rooms[value.room]?.points[value.point];
-  const hasMatchingInstruction =
-    currentPoint !== undefined &&
-    (value.instructions as Instruction[]).some((instruction) =>
-      instruction.interpretation.appliesTo.includes(currentPoint),
-    );
-  const blockedWithoutInstruction =
-    noActionAtCurrentPoint && !hasMatchingInstruction;
-  const historyEntries: unknown[] = isRecord(value.history) && Array.isArray(value.history.entries)
-    ? value.history.entries
-    : [];
-  let lastActionIndex = -1;
-  let lastAbandonIndex = -1;
-  let lastReviveIndex = -1;
-  for (let index = 0; index < historyEntries.length; index += 1) {
-    const entry = historyEntries[index];
-    if (!isRecord(entry)) continue;
-    if (entry.kind === "action") lastActionIndex = index;
-    if (entry.kind === "abandon") lastAbandonIndex = index;
-    if (entry.kind === "revive") lastReviveIndex = index;
+  // current position.
+  const actedHere = lastEvent !== null
+    && (lastEvent.outcome !== "safe" || (lastEvent.room === room && lastEvent.point === point));
+  if (actedHere) return false;
+  if (phase === "dead") {
+    const lastMove = history?.entries.filter(({ kind }) => kind === "action" || kind === "revive" || kind === "abandon").at(-1);
+    return lastMove?.kind === "abandon";
   }
-  const explicitlyAbandonedStop =
-    noActionAtCurrentPoint &&
-    lastAbandonIndex > Math.max(lastActionIndex, lastReviveIndex);
-  if (
-    value.phase === "dead" &&
-    lastEvent?.outcome !== "death" &&
-    lastEvent?.outcome !== "blocked" &&
-    !explicitlyAbandonedStop
-  )
-    return false;
-  if (
-    value.phase === "blocked" &&
-    lastEvent?.outcome !== "blocked" &&
-    !blockedWithoutInstruction
-  )
-    return false;
-  return true;
+  const observation = rooms[room]?.points[point];
+  return !instructions.some(({ interpretation }) => observation !== undefined && interpretation.appliesTo.includes(observation));
+}
+
+function validState(value: unknown): value is RunState {
+  if (!hasStateFields(value)) return false;
+  const { tutorial, phase, events, lastEvent, history } = value;
+  const rooms = tutorial ? [TUTORIAL_ROOM] : roomsForRun(value);
+  const newest = events.at(-1);
+  return (
+    (tutorial ? validTutorialPosition(value) : validPosition(value, rooms)) &&
+    events.every((event) => rooms[event.room]?.points[event.point] === event.observation) &&
+    (lastEvent === null || (newest !== undefined && sameEvent(newest, lastEvent))) &&
+    (!value.canWrite || phase === "ready" || phase === "dead") &&
+    (history === undefined || validHistory(history, value)) &&
+    validStop(value, rooms)
+  );
 }
 
 function validSettings(value: unknown): value is Settings {
