@@ -3,6 +3,7 @@ import { newChapterRun, addInstruction, retry, startRun, step } from '../src/gam
 import { makeSave, STORAGE_KEY } from '../src/game/storage';
 import { FIXTURE_INSTRUCTIONS } from './browser-fixtures';
 import type { RunState } from '../src/game/types';
+import { chapterCard, storedCampaign } from './lib/campaign-page';
 
 let run: RunState = { ...newChapterRun(), layoutVersion: 2 };
 for (const index of [0, 2, 3, 4]) {
@@ -22,18 +23,8 @@ try {
   await page.addInitScript(({ key, data }) => localStorage.setItem(key, data), { key: STORAGE_KEY, data: JSON.stringify(save) });
   await page.goto('http://localhost:5173/');
   await page.getByRole('button', { name: /모험 이어하기/ }).click();
-  const chapter2 = page.locator('.roadmap-stop').filter({ has: page.getByRole('heading', { name: '비에 잠긴 회랑', exact: true }) });
-  await expect(chapter2.getByRole('button', { name: /들어가기/ })).toBeEnabled();
-  const stored = await page.evaluate(() => new Promise<any>((resolve, reject) => {
-    const opening = indexedDB.open('one-line-per-death:campaign');
-    opening.onerror = () => reject(opening.error);
-    opening.onsuccess = () => {
-      const db = opening.result;
-      const request = db.transaction('campaign').objectStore('campaign').get('root');
-      request.onsuccess = () => { resolve(request.result); db.close(); };
-      request.onerror = () => { reject(request.error); db.close(); };
-    };
-  }));
+  await expect(chapterCard(page).getByRole('button', { name: /들어가기/ })).toBeEnabled();
+  const stored = await storedCampaign(page);
   expect(stored.state.stages[0].completion.run.runId).toBe(pending.id);
   expect(stored.state.stages[0].bestScore).toBe(pending.deaths + pending.penaltyDeaths);
   expect(stored.activeRuns).toHaveLength(0);

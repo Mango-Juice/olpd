@@ -1,6 +1,7 @@
 import { chromium, expect } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { STAGES } from '../src/campaign/catalog';
+import { enterChapter } from './lib/campaign-page';
 
 const directory = 'artifacts/campaign-scenes';
 await mkdir(directory, { recursive: true });
@@ -35,8 +36,7 @@ async function assertCompact() {
 try {
   await page.goto('http://localhost:5173/?qa=1');
   for (const chapter of STAGES.slice(1)) {
-    await page.locator('.roadmap-stop').filter({ has: page.getByRole('heading', { name: chapter.title, exact: true }) })
-      .getByRole('button', { name: /들어가기|이어 걷기/ }).click();
+    await enterChapter(page, chapter.title);
     const select = page.getByRole('combobox', { name: 'QA 스테이지 선택' });
     const values = await select.locator('option').evaluateAll((items) => items.map((item) => (item as HTMLOptionElement).value));
     expect(values).toHaveLength(6);

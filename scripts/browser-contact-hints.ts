@@ -1,8 +1,8 @@
 import { chromium, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { RULES_VERSION } from '../src/game/content';
+import { chapterTwoRun, enterChapter } from './lib/campaign-page';
 const browser = await chromium.launch();
-const key = 'one-line-per-death:qa:spatial-v1';
 await mkdir('artifacts/contact-hints', {recursive:true});
 try {
  for (const verb of ['move','jump'] as const) {
@@ -10,14 +10,12 @@ try {
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/api/qa/campaign-interpret',route=>route.fulfill({json:{program:{version:2,id:'contact-fixture',model:'explicit-fixture',text:route.request().postDataJSON().text,scope:{region:'02-v2-1'},guard:false,
    body:{kind:'action',actor:'hero',verb,target:verb==='move'?'02-v2-1-exit':'02-v2-1-box'}}}}));
-  const enter=()=>page.locator('.roadmap-stop').filter({has:page.getByRole('heading',{name:'비에 잠긴 회랑',exact:true})}).getByRole('button',{name:/들어가기|이어 걷기/}).click();
-  const state=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!)['2'].run.run,key);
   try{
-   await page.goto('http://localhost:5173/?qa=1');await enter();
+   await page.goto('http://localhost:5173/?qa=1');await enterChapter(page);
    await expect(page.locator('.play-contact-hint')).toHaveCount(0);
    await page.locator('#campaign-instruction').fill(verb==='move'?'출구로 걸어가':'상자를 뛰어넘어');await page.locator('#campaign-instruction').press('Enter');
    await expect(page.locator('.play-contact-hint')).toContainText(verb==='move'?'상자':'천장',{timeout:15000});
-   expect((await state()).presentation).toBeNull();
+   expect((await chapterTwoRun(page)).presentation).toBeNull();
    await page.screenshot({path:`artifacts/contact-hints/${verb}.png`,fullPage:true});
    if(verb==='move'){
     await page.setViewportSize({width:390,height:844});
@@ -25,9 +23,9 @@ try {
     await page.screenshot({path:'artifacts/contact-hints/mobile.png',fullPage:true});
     await page.getByRole('button',{name:'부활하고 · +1데스',exact:true}).click();
     await page.getByRole('button',{name:/한 줄 더 쓰지 않고 다시 출발/}).click();
-    await expect.poll(async()=>{const r=await state();return r.world.attempt===2&&!r.presentation&&r.phase==='blocked';},{timeout:15000}).toBe(true);
+    await expect.poll(async()=>{const r=await chapterTwoRun(page);return r.world.attempt===2&&!r.presentation&&r.phase==='blocked';},{timeout:15000}).toBe(true);
     await expect(page.locator('.play-contact-hint')).toHaveCount(0);
-    await page.reload();await enter();await expect(page.locator('.play-contact-hint')).toHaveCount(0);
+    await page.reload();await enterChapter(page);await expect(page.locator('.play-contact-hint')).toHaveCount(0);
    }
    expect(errors).toEqual([]);
   }finally{await context.close();}
@@ -46,8 +44,7 @@ try {
     body: { kind: 'action', actor: 'hero', verb: fixture.verb, target: fixture.target },
    } } }));
    await page.goto('http://localhost:5173/?qa=1');
-   await page.locator('.roadmap-stop').filter({ has: page.getByRole('heading', { name: fixture.chapter, exact: true }) })
-    .getByRole('button', { name: /들어가기|이어 걷기/ }).click();
+   await enterChapter(page, fixture.chapter);
    await page.getByRole('combobox', { name: 'QA 스테이지 선택' }).selectOption(fixture.scene);
    await expect(page.locator('.play-contact-hint')).toHaveCount(0);
    await page.locator('#campaign-instruction').fill(fixture.text);
