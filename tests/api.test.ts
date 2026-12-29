@@ -6,7 +6,7 @@ import {
   resetRateLimitsForTests,
 } from "../server/rate-limit.ts";
 import { interpret, validateRequest } from "../server/service.ts";
-import { clientIp } from "../server/http.ts";
+import { clientIp } from "../server/json-endpoint.ts";
 import type { IncomingMessage } from "node:http";
 import { JEV_MODEL } from "../server/contracts.ts";
 import { PROVIDER_RESPONSE_LIMIT_BYTES } from "../server/provider-http.ts";

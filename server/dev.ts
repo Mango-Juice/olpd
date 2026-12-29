@@ -2,10 +2,10 @@ import { loadEnvFile } from "node:process";
 import { createServer } from "node:http";
 import { createServer as createViteServer } from "vite";
 import { handleCampaignInterpret, isLoopbackAddress } from "./campaign-http.js";
+import { ApiError } from "./errors.js";
 import { handleInterpret, handleStatus } from "./http.js";
+import { sendJson } from "./json-endpoint.js";
 import { resolveStage } from "../src/campaign/registry.js";
-
-const resolveQaStage = resolveStage;
 
 try {
   loadEnvFile(".env.local");
@@ -21,13 +21,9 @@ const server = createServer(async (req, res) => {
   const path = new URL(req.url ?? "/", "http://localhost").pathname;
   if (path === "/api/qa/campaign-interpret") {
     if (!isLoopbackAddress(req.socket.remoteAddress)) {
-      res.statusCode = 403;
-      res.setHeader("Content-Type", "application/json; charset=utf-8");
-      res.setHeader("Cache-Control", "no-store");
-      res.end(JSON.stringify({ error: { code: "input", message: "로컬 QA 요청만 지원합니다.", retryable: false } }));
-      return;
+      return sendJson(res, 403, new ApiError(403, "input", "로컬 QA 요청만 지원합니다.").toJSON());
     }
-    return handleCampaignInterpret(req, res, { resolveStage: resolveQaStage });
+    return handleCampaignInterpret(req, res, { resolveStage });
   }
   if (path === "/api/campaign-interpret") return handleCampaignInterpret(req, res);
   if (path === "/api/interpret") return handleInterpret(req, res);
