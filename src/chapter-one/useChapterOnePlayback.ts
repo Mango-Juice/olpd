@@ -25,7 +25,6 @@ export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>
   }, [bridge]);
 
   const playNext = useCallback(async () => {
-    await settled();
     const current = stateRef.current;
     const next = step(current);
     if (next === current || !(await commit(next))) {
@@ -36,9 +35,10 @@ export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>
     setAnimating(acted);
     if (!acted) presentCleared(next);
     return true;
-  }, [commit, presentCleared, settled, stateRef]);
+  }, [commit, presentCleared, stateRef]);
 
   const onPlaybackEnd = useCallback(async () => {
+    await settled();
     if (stateRef.current.phase !== "running") {
       setAnimating(false);
       presentCleared(stateRef.current);
@@ -46,7 +46,7 @@ export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>
       setAwaitingNext(true);
       setPaused(true);
     } else await playNext();
-  }, [playNext, presentCleared, stateRef]);
+  }, [playNext, presentCleared, settled, stateRef]);
 
   /** Opens the dungeon with the saved run exactly where it stopped. */
   const enter = async () => {
