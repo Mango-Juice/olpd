@@ -1,4 +1,4 @@
-import { spatialCondition } from "../campaign/spatial/engine";
+import { spatialCondition } from "../campaign/spatial/conditions";
 import type { SpatialBody, SpatialSurface } from "../campaign/spatial/types";
 import type { Location, WorldState } from "../campaign/types";
 

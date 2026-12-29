@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SPATIAL_LATE_DEFINITIONS, SPATIAL_LATE_STAGES } from '../src/campaign/spatial/late';
 import { SPATIAL_LATE_CASES } from './fixtures/spatial-intents/late';
-import { advanceSpatialWorld, executeSpatialAction, spatialCondition } from '../src/campaign/spatial/engine';
+import { advanceSpatialWorld } from '../src/campaign/spatial/dynamics';
+import { executeSpatialAction } from '../src/campaign/spatial/actions';
+import { spatialCondition } from '../src/campaign/spatial/conditions';
 import type { PhysicalAction, WorldState } from '../src/campaign/types';
 import type { SpatialChapterDefinition } from '../src/campaign/spatial/types';
 

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { makeEntity } from '../src/campaign/level';
-import { advanceSpatialWorld, createSpatialStage, executeSpatialAction, spatialCondition } from '../src/campaign/spatial/engine';
+import { advanceSpatialWorld } from '../src/campaign/spatial/dynamics';
+import { createSpatialStage } from '../src/campaign/spatial/stage';
+import { executeSpatialAction } from '../src/campaign/spatial/actions';
+import { spatialCondition } from '../src/campaign/spatial/conditions';
 import type { SpatialChapterDefinition, SpatialSceneDefinition } from '../src/campaign/spatial/types';
 import type { PhysicalAction, WorldState } from '../src/campaign/types';
 
