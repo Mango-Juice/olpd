@@ -10,11 +10,12 @@ try {
   await page.goto(base + '/favicon.svg');
   const evidence = await page.evaluate(async () => {
     const load = (path: string): Promise<Record<string, any>> => import(/* @vite-ignore */ path);
-    const [repositoryModule, authorityModule, core, content, storage, legacyFixture] = await Promise.all([
-      load('/src/campaign/repository.ts'), load('/src/campaign/authority.ts'),
+    const [repositoryModule, databaseModule, authorityModule, core, content, storage, legacyFixture] = await Promise.all([
+      load('/src/campaign/repository.ts'), load('/src/campaign/campaign-database.ts'), load('/src/campaign/authority.ts'),
       load('/src/game/core.ts'), load('/src/game/chapter-layout.ts'), load('/src/game/storage.ts'), load('/tests/fixtures/legacy-run.ts'),
     ]);
-    const { CampaignRepository, CAMPAIGN_DATABASE } = repositoryModule;
+    const { CampaignRepository } = repositoryModule;
+    const { CAMPAIGN_DATABASE } = databaseModule;
     const { makeSave, STORAGE_KEY } = storage;
     const current = makeSave({ ...legacyFixture.newRun(false), id: 'browser-active' }, { writer: 'old-tab', savedAt: 30 });
     const room = content.LEGACY_ROOMS.length - 1;

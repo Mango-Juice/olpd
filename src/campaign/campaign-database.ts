@@ -5,7 +5,7 @@ import {
   type CampaignRepositoryResult,
 } from "./repository-contract";
 
-const DATABASE = "one-line-per-death:campaign";
+export const CAMPAIGN_DATABASE = "one-line-per-death:campaign";
 const DATABASE_VERSION = 1;
 const STORE = "campaign";
 const ROOT_KEY = "root";
@@ -34,7 +34,7 @@ export class CampaignDatabase implements CampaignDocumentStore {
       }
       let request: IDBOpenDBRequest;
       try {
-        request = factory.open(DATABASE, DATABASE_VERSION);
+        request = factory.open(CAMPAIGN_DATABASE, DATABASE_VERSION);
       } catch (cause) {
         resolve(failure("unavailable", "캠페인 저장소를 열지 못했습니다.", cause));
         return;
