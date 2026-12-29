@@ -51,7 +51,8 @@ function contactStep(world: WorldState, idPrefix: string, trace: SpatialMotion, 
   return {
     world,
     events: [{
-      id: `${idPrefix}-${world.tick}-${trace.actor}`, tick: world.tick, attempt: world.attempt, instructionId: null,
+      // Ticks restart with every life, so the ID needs the attempt to stay unique within a run.
+      id: `${idPrefix}-${world.attempt}-${world.tick}-${trace.actor}`, tick: world.tick, attempt: world.attempt, instructionId: null,
       actor: trace.actor, target: target ?? null, outcome: failure ? 'failure' : 'blocked',
       reason: failure ?? '바람에 밀려 돌아왔어요.', changes: [], motion: trace,
     }],

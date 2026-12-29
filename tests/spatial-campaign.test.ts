@@ -119,4 +119,17 @@ describe('spatial campaign integration (explicit fixtures, no AI)', () => {
     expect(run.world.entities[bench].parent).toBe('07-v2-5-gap');
     expect(run.world.actors.keeper.carrying).toEqual([]);
   });
+
+  it('saves a second life that ends in the same contact at the same tick', () => {
+    const stage = SPATIAL_STAGES.find(({ id }) => id === 10)!;
+    const first = playNote('10-v2-1', [{ kind: 'action', actor: 'hero', verb: 'move', target: 'platform' }]);
+    let second = departStage(acknowledgePresentation(reload(retryStage(first))));
+    while (['running', 'waiting'].includes(second.phase)) second = reload(advanceStage(acknowledgePresentation(second), stageDynamics(stage)));
+
+    const contacts = second.events.filter((event) => event.motion?.kind === 'crush');
+    expect(contacts.map(({ attempt }) => attempt)).toEqual([1, 2]);
+    expect(contacts[0].tick).toBe(contacts[1].tick);
+    expect(second.phase).toBe('failed');
+    expect(second.notebook.deaths).toBe(2);
+  });
 });
