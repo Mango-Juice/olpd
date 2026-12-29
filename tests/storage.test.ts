@@ -9,13 +9,12 @@ import {
   startRun,
   step,
 } from "../src/game/core";
-import type { Interpretation, RunState } from "../src/game/types";
+import type { Interpretation, RunState, SaveData } from "../src/game/types";
 import {
   STORAGE_KEY,
   loadSave,
   makeSave,
   type StorageLike,
-  writeSave,
 } from "../src/game/storage";
 
 class MemoryStorage implements StorageLike {
@@ -36,9 +35,15 @@ const jumpInterpretation: Interpretation = {
   rulesVersion: "1",
 };
 
+/** What the next visit reads after this save was stored. */
+function reload(save: SaveData) {
+  const storage = new MemoryStorage();
+  storage.setItem(STORAGE_KEY, JSON.stringify(save));
+  return loadSave(storage);
+}
+
 describe("save validation and preservation", () => {
   it("round trips state, settings, best score, and tutorial completion", () => {
-    const storage = new MemoryStorage();
     const save = makeSave(newRun(false), {
       writer: "tab-a",
       settings: { muted: true, reducedMotion: true },
@@ -46,12 +51,10 @@ describe("save validation and preservation", () => {
       best: 7,
       savedAt: 10,
     });
-    expect(writeSave(save, { storage, expected: null }).ok).toBe(true);
-    expect(loadSave(storage)).toEqual({ ok: true, value: save });
+    expect(reload(save)).toEqual({ ok: true, value: save });
   });
 
   it("preserves explicit instruction priority order across save and reload", () => {
-    const storage = new MemoryStorage();
     let state = { ...newRun(false), canWrite: true };
     state = addInstruction(state, "구덩이는 뛰어넘어", jumpInterpretation);
     const olderId = state.instructions[0].id;
@@ -72,8 +75,7 @@ describe("save validation and preservation", () => {
     ]);
 
     const save = makeSave(state, { writer: "tab-a", savedAt: 10 });
-    expect(writeSave(save, { storage, expected: null }).ok).toBe(true);
-    const loaded = loadSave(storage);
+    const loaded = reload(save);
     expect(loaded.ok).toBe(true);
     if (loaded.ok && loaded.value) {
       expect(loaded.value.state.instructions.map((item) => item.id)).toEqual([
@@ -89,11 +91,6 @@ describe("save validation and preservation", () => {
     const result = loadSave(storage);
     expect(result.ok).toBe(false);
     if (result.ok === false) expect(result.error.code).toBe("damaged");
-
-    const write = writeSave(makeSave(newRun(false), { writer: "tab-a" }), {
-      storage,
-    });
-    expect(write.ok).toBe(false);
     expect(storage.getItem(STORAGE_KEY)).toBe("{broken");
   });
 
@@ -166,11 +163,10 @@ describe("save validation and preservation", () => {
   });
 
   it("uses Unicode code points for the same 80-character limit as the core", () => {
-    const storage = new MemoryStorage();
     let state: RunState = { ...newRun(false), canWrite: true };
     state = addInstruction(state, "😀".repeat(80), jumpInterpretation);
     const save = makeSave(state, { writer: "tab-a", savedAt: 1 });
-    expect(writeSave(save, { storage, expected: null }).ok).toBe(true);
+    expect(reload(save).ok).toBe(true);
 
     const tooLong = makeSave(
       {
@@ -182,13 +178,12 @@ describe("save validation and preservation", () => {
       },
       { writer: "tab-a", savedAt: 2 },
     );
-    const result = writeSave(tooLong, { storage });
+    const result = reload(tooLong);
     expect(result.ok).toBe(false);
     if (result.ok === false) expect(result.error.code).toBe("semantic");
   });
 
   it("saves an uneventful stop and its explicit abandonment without accepting a forged stop", () => {
-    const storage = new MemoryStorage();
     let state = addInstruction(newChapterRun(), "앞으로 전진해", {
       ...jumpInterpretation,
       action: "advance",
@@ -199,8 +194,7 @@ describe("save validation and preservation", () => {
     expect(state.events).toHaveLength(1);
     expect(state.lastEvent?.outcome).toBe("safe");
     const stopped = makeSave(state, { writer: "tab-a", savedAt: 1 });
-    expect(writeSave(stopped, { storage, expected: null }).ok).toBe(true);
-    expect(loadSave(storage)).toEqual({ ok: true, value: stopped });
+    expect(reload(stopped)).toEqual({ ok: true, value: stopped });
 
     const forgedMatch = makeSave({
       ...state,
@@ -212,7 +206,7 @@ describe("save validation and preservation", () => {
         },
       })),
     }, { writer: "tab-a", savedAt: 2 });
-    expect(writeSave(forgedMatch, { storage }).ok).toBe(false);
+    expect(reload(forgedMatch).ok).toBe(false);
 
     state = abandon(state);
     state = addInstruction(state, "구덩이에서는 뛰어", {
@@ -220,8 +214,7 @@ describe("save validation and preservation", () => {
       appliesTo: ["pit", "bridge"],
     });
     const abandoned = makeSave(state, { writer: "tab-a", savedAt: 3 });
-    expect(writeSave(abandoned, { storage }).ok).toBe(true);
-    expect(loadSave(storage)).toEqual({ ok: true, value: abandoned });
+    expect(reload(abandoned)).toEqual({ ok: true, value: abandoned });
 
     const forgedAbandon = makeSave({
       ...state,
@@ -230,50 +223,17 @@ describe("save validation and preservation", () => {
         entries: state.history!.entries.filter((entry) => entry.kind !== "abandon"),
       },
     }, { writer: "tab-a", savedAt: 4 });
-    expect(writeSave(forgedAbandon, { storage }).ok).toBe(false);
+    expect(reload(forgedAbandon).ok).toBe(false);
 
     const revived = retry(state);
     const forgedAfterRevive = makeSave(
       { ...revived, phase: "dead" },
       { writer: "tab-a", savedAt: 5 },
     );
-    expect(writeSave(forgedAfterRevive, { storage }).ok).toBe(false);
-  });
-});
-
-describe("optimistic concurrency", () => {
-  it("rejects a stale writer/revision and preserves the latest save", () => {
-    const storage = new MemoryStorage();
-    const original = makeSave(newRun(false), { writer: "tab-a", savedAt: 1 });
-    expect(writeSave(original, { storage, expected: null }).ok).toBe(true);
-
-    const nextState = { ...original.state, deaths: 1, revision: 1 };
-    const fromTabB = makeSave(nextState, { writer: "tab-b", savedAt: 2 });
-    expect(
-      writeSave(fromTabB, {
-        storage,
-        expected: {
-          writer: original.writer,
-          revision: original.state.revision,
-        },
-      }).ok,
-    ).toBe(true);
-
-    const stale = makeSave(
-      { ...original.state, revision: 1 },
-      { writer: "tab-a", savedAt: 3 },
-    );
-    const result = writeSave(stale, {
-      storage,
-      expected: { writer: original.writer, revision: original.state.revision },
-    });
-    expect(result.ok).toBe(false);
-    if (result.ok === false) expect(result.error.code).toBe("conflict");
-    expect(loadSave(storage)).toEqual({ ok: true, value: fromTabB });
+    expect(reload(forgedAfterRevive).ok).toBe(false);
   });
 
   it("reloads already charged state without charging deletion costs again", () => {
-    const storage = new MemoryStorage();
     const died = step(startRun(addInstruction(
       { ...newRun(false), canWrite: true },
       "구덩이도 그냥 걸어",
@@ -281,9 +241,8 @@ describe("optimistic concurrency", () => {
     )));
     const state = { ...died, penaltyDeaths: 3, revision: 4 };
     const save = makeSave(state, { writer: "tab-a", savedAt: 1 });
-    expect(writeSave(save, { storage, expected: null }).ok).toBe(true);
-    const first = loadSave(storage);
-    const second = loadSave(storage);
+    const first = reload(save);
+    const second = reload(save);
     expect(first.ok && first.value?.state.penaltyDeaths).toBe(3);
     expect(second.ok && second.value?.state.penaltyDeaths).toBe(3);
     expect(second.ok && second.value?.state.revision).toBe(4);

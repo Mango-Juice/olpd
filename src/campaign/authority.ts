@@ -1,4 +1,4 @@
-import { loadSave } from "../game/storage";
+import { parseSave } from "../game/storage";
 import { score as legacyScore } from "../game/core";
 import type { SaveData } from "../game/types";
 import { segmentsByNaming, type CampaignStageDefinition } from "./level";
@@ -19,9 +19,8 @@ export function campaignAuthority(
       if (!value || typeof value !== "object") return null;
       const raw = value as Record<string, unknown>;
       if (raw.kind === "legacy") {
-        const parsed = loadSave({ getItem: () => JSON.stringify(raw.save), setItem: () => undefined });
-        if (!parsed.ok || !parsed.value) return null;
-        return { kind: "legacy", save: parsed.value };
+        const parsed = parseSave(JSON.stringify(raw.save));
+        return parsed.ok ? { kind: "legacy", save: parsed.value } : null;
       }
       if (raw.kind !== "world") return null;
       const run = parseStageRun(raw.run);

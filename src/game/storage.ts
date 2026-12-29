@@ -21,7 +21,7 @@ export const STORAGE_KEY = "one-line-per-death:save";
 
 export interface StorageLike {
   getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
 }
 
 export type StorageErrorCode =
@@ -42,17 +42,6 @@ export interface StorageError {
 
 export type StorageResult<T> =
   { ok: true; value: T } | { ok: false; error: StorageError };
-
-export interface SaveStamp {
-  writer: string;
-  revision: number;
-}
-
-export interface WriteOptions {
-  storage?: StorageLike;
-  /** null means the caller expects no prior save; omitted uses same-writer protection. */
-  expected?: SaveStamp | null;
-}
 
 export interface MakeSaveOptions {
   writer: string;
@@ -82,7 +71,7 @@ function characterCount(value: string): number {
   return [...value].length;
 }
 
-function defaultStorage(): StorageLike | null {
+export function browserStorage(): StorageLike | null {
   try {
     return typeof localStorage === "undefined" ? null : localStorage;
   } catch {
@@ -499,7 +488,7 @@ function failure(
   };
 }
 
-function parseRaw(raw: string): StorageResult<SaveData> {
+export function parseSave(raw: string): StorageResult<SaveData> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -528,7 +517,7 @@ export function makeSave(state: RunState, options: MakeSaveOptions): SaveData {
 }
 
 export function loadSave(
-  storage: StorageLike | null = defaultStorage(),
+  storage: StorageLike | null = browserStorage(),
 ): StorageResult<SaveData | null> {
   if (!storage)
     return failure(
@@ -542,70 +531,5 @@ export function loadSave(
     return failure("read", "저장 데이터를 읽지 못했습니다.", cause);
   }
   if (raw === null) return { ok: true, value: null };
-  return parseRaw(raw);
-}
-
-export function writeSave(
-  data: SaveData,
-  options: WriteOptions = {},
-): StorageResult<SaveData> {
-  const storage = options.storage ?? defaultStorage();
-  if (!storage)
-    return failure(
-      "unavailable",
-      "이 브라우저에서는 저장소를 사용할 수 없습니다.",
-    );
-  const incoming = validateSave(data);
-  if (!incoming.ok) return incoming;
-
-  let currentRaw: string | null;
-  try {
-    currentRaw = storage.getItem(STORAGE_KEY);
-  } catch (cause) {
-    return failure("read", "기존 저장 데이터를 확인하지 못했습니다.", cause);
-  }
-
-  if (currentRaw !== null) {
-    const current = parseRaw(currentRaw);
-    if (!current.ok) return current;
-    if (options.expected === null) {
-      return failure(
-        "conflict",
-        "예상하지 못한 기존 저장 데이터가 있어 덮어쓰지 않았습니다.",
-      );
-    }
-    if (options.expected !== undefined) {
-      if (
-        current.value.writer !== options.expected.writer ||
-        current.value.state.revision !== options.expected.revision
-      ) {
-        return failure(
-          "conflict",
-          "다른 탭에서 저장 데이터가 변경되어 덮어쓰지 않았습니다.",
-        );
-      }
-    } else if (current.value.writer !== data.writer) {
-      return failure(
-        "conflict",
-        "다른 탭이 작성한 저장 데이터가 있어 덮어쓰지 않았습니다.",
-      );
-    } else if (data.state.revision < current.value.state.revision) {
-      return failure(
-        "conflict",
-        "더 오래된 상태로 최신 저장 데이터를 덮어쓸 수 없습니다.",
-      );
-    }
-  } else if (options.expected !== undefined && options.expected !== null) {
-    return failure(
-      "conflict",
-      "기대했던 기존 저장 데이터가 없어 저장을 중단했습니다.",
-    );
-  }
-
-  try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch (cause) {
-    return failure("write", "게임 상태를 저장하지 못했습니다.", cause);
-  }
-  return { ok: true, value: data };
+  return parseSave(raw);
 }

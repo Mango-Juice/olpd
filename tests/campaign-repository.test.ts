@@ -20,7 +20,6 @@ import {
   STORAGE_KEY,
   makeSave,
   type StorageLike,
-  writeSave,
 } from "../src/game/storage";
 import type { Interpretation, SaveData } from "../src/game/types";
 
@@ -507,9 +506,7 @@ describe("campaign repository transactions", () => {
   it("migrates only an authoritative valid cleared legacy stage 1 save", async () => {
     const legacyStorage = new MemoryStorage();
     const legacySave = makeLegacyFixture("legacy-clear", true, 77);
-    expect(
-      writeSave(legacySave, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(legacySave));
     const originalBytes = legacyStorage.getItem(STORAGE_KEY);
 
     const repository = new CampaignRepository(authority, {
@@ -538,9 +535,7 @@ describe("campaign repository transactions", () => {
   it("drops a retired replay while importing completed summaries idempotently", async () => {
     const legacyStorage = new MemoryStorage();
     const current = makeLegacyFixture("legacy-replay", false, 30);
-    expect(
-      writeSave(current, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     const archived = [
       makeLegacyFixture("legacy-clear-1", true, 10),
       makeLegacyFixture("legacy-clear-2", true, 20),
@@ -591,9 +586,7 @@ describe("campaign repository transactions", () => {
       settings: { muted: true, reducedMotion: true },
       savedAt: 12,
     });
-    expect(
-      writeSave(tutorialSave, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(tutorialSave));
     const originalRaw = legacyStorage.getItem(STORAGE_KEY);
     const repository = new CampaignRepository<CampaignStoredRun>(
       campaignAuthority(() => null),
@@ -651,9 +644,7 @@ describe("campaign repository transactions", () => {
   it("deduplicates an identical current completion and archive", async () => {
     const legacyStorage = new MemoryStorage();
     const completed = makeLegacyFixture("same-clear", true, 10);
-    expect(
-      writeSave(completed, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(completed));
     const repository = new CampaignRepository(authority, {
       documentStore: new MemoryDocumentStore(),
       legacyStorage,
@@ -672,9 +663,7 @@ describe("campaign repository transactions", () => {
     const legacyStorage = new MemoryStorage();
     const current = makeLegacyFixture("same-clear", true, 10);
     const conflict = makeLegacyFixture("same-clear", true, 11);
-    expect(
-      writeSave(current, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     const documentStore = new MemoryDocumentStore();
     const repository = new CampaignRepository(authority, {
       documentStore,
@@ -691,9 +680,7 @@ describe("campaign repository transactions", () => {
   it("keeps legacy data and the new DB empty when archive reading fails", async () => {
     const legacyStorage = new MemoryStorage();
     const current = makeLegacyFixture("legacy-active", false, 10);
-    expect(
-      writeSave(current, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     const originalRaw = legacyStorage.getItem(STORAGE_KEY);
     const documentStore = new MemoryDocumentStore();
     const repository = new CampaignRepository(authority, {
@@ -782,7 +769,7 @@ describe("campaign repository transactions", () => {
   it("drops a retired active save without inventing completion", async () => {
     const legacyStorage = new MemoryStorage();
     const active = makeLegacyFixture("ongoing", false, 20);
-    expect(writeSave({ ...active, best: 2 }, { storage: legacyStorage, expected: null }).ok).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify({ ...active, best: 2 }));
     const repository = new CampaignRepository<CampaignStoredRun>(campaignAuthority(() => null), {
       documentStore: new MemoryDocumentStore(), legacyStorage,
       migrateLegacyRun: (save) => ({ kind: "legacy", save }), legacyArchiveReader: null,

@@ -1,4 +1,4 @@
-import { loadSave } from "./storage";
+import { parseSave } from "./storage";
 import type { SaveData } from "./types";
 
 export interface StageArchive {
@@ -60,13 +60,9 @@ export async function listStageArchives(): Promise<StageArchive[]> {
             "보관된 모험 기록을 읽지 못했어요. 원본은 그대로 남아 있어요.",
           );
         }
-        const loaded = loadSave({
-          getItem: () => JSON.stringify(record.save),
-          setItem: () => undefined,
-        });
+        const loaded = parseSave(JSON.stringify(record.save));
         if (
           !loaded.ok ||
-          !loaded.value ||
           loaded.value.state.id !== record.id ||
           loaded.value.state.phase !== "cleared" ||
           loaded.value.state.tutorial

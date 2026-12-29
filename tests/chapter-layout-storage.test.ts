@@ -5,12 +5,10 @@ import { resolveStage } from "../src/campaign/registry";
 import { roomsForRun, LEGACY_ROOMS } from "../src/game/chapter-layout";
 import { ROOMS } from "../src/game/content";
 
-import { loadSave, makeSave, STORAGE_KEY } from "../src/game/storage";
+import { makeSave, parseSave } from "../src/game/storage";
 import type { SaveData } from "../src/game/types";
 
-function read(save: SaveData) {
-  return loadSave({ getItem: (key) => key === STORAGE_KEY ? JSON.stringify(save) : null, setItem: () => undefined });
-}
+const read = (save: SaveData) => parseSave(JSON.stringify(save));
 
 describe("chapter one layout compatibility", () => {
   it("keeps unmarked active and completed eight-room saves readable", () => {

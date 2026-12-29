@@ -1,5 +1,5 @@
 import { clearStageArchives, listStageArchives } from "../game/archive";
-import { loadSave, STORAGE_KEY, type StorageLike } from "../game/storage";
+import { browserStorage, loadSave, parseSave, STORAGE_KEY, type StorageLike } from "../game/storage";
 import type { SaveData, Settings } from "../game/types";
 import { isStageId } from "./catalog";
 import { parseStageRun } from "./run-validation";
@@ -1170,11 +1170,8 @@ export class CampaignRepository<Run extends object> {
     }
   }
 
-  private resolveLegacyStorage(): (StorageLike & { removeItem?: (key: string) => void }) | null {
-    if (this.legacyStorage === null) return null;
-    if (this.legacyStorage !== undefined) return this.legacyStorage;
-    try { return typeof localStorage === "undefined" ? null : localStorage; }
-    catch { return null; }
+  private resolveLegacyStorage(): StorageLike | null {
+    return this.legacyStorage === undefined ? browserStorage() : this.legacyStorage;
   }
 
   private async reconcileStandaloneArchives(
@@ -1192,8 +1189,8 @@ export class CampaignRepository<Run extends object> {
       try {
         const bytes = storage.getItem(STORAGE_KEY);
         if (bytes !== null) {
-          const loaded = loadSave({ getItem: () => bytes, setItem: () => undefined });
-          if (loaded.ok && loaded.value && loaded.value.state.phase === "cleared" && !loaded.value.state.tutorial) {
+          const loaded = parseSave(bytes);
+          if (loaded.ok && loaded.value.state.phase === "cleared" && !loaded.value.state.tutorial) {
             localCompleted = { save: loaded.value, bytes };
           }
         }
