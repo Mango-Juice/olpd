@@ -113,3 +113,16 @@ export function createFirstForkDeathSave(
     savedAt: 1,
   });
 }
+
+export function createClearedSave(writer: string): SaveData {
+  const { state } = createFirstForkDeathSave(writer);
+  const detour = FIXTURE_INSTRUCTIONS[4];
+  const cleared = runUntilTerminal(addInstruction(state, detour.text, detour.interpretation));
+  if (cleared.phase !== "cleared") throw new Error("Browser fixture did not clear Chapter 1.");
+  return makeSave(cleared, {
+    writer,
+    tutorialCompleted: true,
+    settings: { muted: true, reducedMotion: true },
+    savedAt: 2,
+  });
+}

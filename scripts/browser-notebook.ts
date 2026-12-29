@@ -1,34 +1,13 @@
 import { chromium, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
-import { addInstruction } from "../src/game/core";
-import { makeSave } from "../src/game/storage";
-import {
-  createFirstForkDeathSave,
-  FIXTURE_INSTRUCTIONS,
-  runUntilTerminal,
-} from "./browser-fixtures";
+import { createClearedSave, createFirstForkDeathSave } from "./browser-fixtures";
 import { installChapterOneBrowserHarness } from "./chapter-one-browser-harness";
 const base = process.env.APP_URL ?? "http://localhost:5173";
 const label = process.env.CHECK_LABEL ?? "local";
 await mkdir("artifacts", { recursive: true });
 const deadFixture = createFirstForkDeathSave("browser-notebook-dead-fixture");
 const deadSave = JSON.stringify(deadFixture);
-const clearState = runUntilTerminal(
-  addInstruction(
-    deadFixture.state,
-    FIXTURE_INSTRUCTIONS[4].text,
-    FIXTURE_INSTRUCTIONS[4].interpretation,
-  ),
-);
-expect(clearState.phase).toBe("cleared");
-const clearSave = JSON.stringify(
-  makeSave(clearState, {
-    writer: "browser-notebook-clear-fixture",
-    tutorialCompleted: true,
-    settings: { muted: true, reducedMotion: true },
-    savedAt: 2,
-  }),
-);
+const clearSave = JSON.stringify(createClearedSave("browser-notebook-clear-fixture"));
 const browser = await chromium.launch();
 const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
