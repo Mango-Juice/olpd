@@ -30,13 +30,15 @@ import {
   placeInstruction,
 } from "../game/core";
 import { chapterOneContactHint, chapterOneHints, chapterOneLearningHint } from "../game/hints/chapter-one";
+import { MEMORY_DUNGEON_STAGE_ID } from "../game/music-config";
 import type { Interpretation, RunState } from "../game/types";
 import { useMobileKeyboardLayout } from "../hooks/useMobileKeyboardLayout";
 import { usePlayCommand } from "../hooks/usePlayCommand";
+import { useStageMusic } from "../hooks/useStageMusic";
 import { EventHistoryDialog, ShareDialog, StorageDialog } from "./ChapterOneDialogs";
 import { interpretChapterLine } from "./interpret";
 import { captionText, footerStatus, stoppedWithoutInstruction } from "./scene-text";
-import { useChapterOneMusic, useChapterOnePlayback } from "./useChapterOnePlayback";
+import { useChapterOnePlayback } from "./useChapterOnePlayback";
 import { useChapterOneSave, type ChapterOneBridge } from "./useChapterOneSave";
 
 type Popup = "settings" | "new" | "share" | "storage" | "history";
@@ -57,7 +59,8 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
   const busy = useRef(false);
 
   useEffect(() => setAudioMuted(settings.muted), [settings.muted]);
-  useChapterOneMusic(state, started && state.phase !== "cleared" && !paused && !popup && !hidden && !conflict);
+  const musicPlaying = started && state.phase !== "cleared" && !paused && !popup && !hidden && !conflict;
+  useStageMusic(MEMORY_DUNGEON_STAGE_ID, musicPlaying, state.room >= roomsForRun(state).length - 1 ? "climax" : "main");
 
   /** Runs one player action at a time; a second click while it is being saved does nothing. */
   const exclusively = async (action: () => Promise<boolean | void>) => {

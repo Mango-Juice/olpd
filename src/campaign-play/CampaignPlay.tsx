@@ -32,10 +32,10 @@ import {
   PlaySessionControls,
 } from "../components/PlaySessionControls";
 import { playSound, setAudioMuted, unlockAudio } from "../game/audio";
-import { setMusicPlayback } from "../game/music";
 import type { Settings } from "../game/types";
 import { useMobileKeyboardLayout } from "../hooks/useMobileKeyboardLayout";
 import { usePlayCommand } from "../hooks/usePlayCommand";
+import { useStageMusic } from "../hooks/useStageMusic";
 import { CampaignDialogs, downloadRun, type CampaignPopup } from "./CampaignDialogs";
 import type { InterpretLine } from "./interpret";
 import { activeInstructionId, captionText, footerStatus, programLabel } from "./scene-text";
@@ -83,13 +83,8 @@ export function CampaignPlay({ run, stage, settings, onCommit, interpret, onRoad
   const resting = !animating && (phase === "bookmark" || phase === "failed");
   const canCompose = resting && notebook.canWrite && !failedSave;
 
-  const musicStageId = stageSummary(stage.id).slug;
-  const intensity = displayedId === stage.segments.at(-1)?.id ? "climax" : "main";
-  useEffect(() => {
-    const playing = !hidden && !paused && !covered && !failedSave && (phase !== "cleared" || animating);
-    setMusicPlayback({ stageId: musicStageId, playing, intensity });
-    return () => setMusicPlayback({ stageId: musicStageId, playing: false });
-  }, [musicStageId, intensity, hidden, paused, showChronicle, popup, failedSave, phase, animating]);
+  const musicPlaying = !hidden && !paused && !covered && !failedSave && (phase !== "cleared" || animating);
+  useStageMusic(stageSummary(stage.id).slug, musicPlaying, displayedId === stage.segments.at(-1)?.id ? "climax" : "main");
   useEffect(() => setAudioMuted(settings.muted), [settings.muted]);
   useEffect(() => {
     setSelected(undefined);

@@ -9,8 +9,6 @@ import {
   type MusicTrack,
 } from "./music-config";
 
-export { MEMORY_DUNGEON_STAGE_ID } from "./music-config";
-
 export interface MusicPlaybackState {
   stageId: string;
   playing: boolean;

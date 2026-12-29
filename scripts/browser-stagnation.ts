@@ -10,6 +10,18 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  // The theme fades out only when it stops, so a fade during the run means it restarted between scenes.
+  await page.addInitScript(() => {
+    const counts = { notes: 0, fades: 0 };
+    Object.assign(window, { musicCounts: counts });
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) { counts.notes++; start.call(this, when); };
+    const fade = AudioParam.prototype.setTargetAtTime;
+    AudioParam.prototype.setTargetAtTime = function (target, time, constant) {
+      if (target === 0.0001) counts.fades++;
+      return fade.call(this, target, time, constant);
+    };
+  });
   let calls = 0;
   await page.route('**/api/qa/campaign-interpret', async route => {
     calls++;
@@ -38,6 +50,9 @@ try {
   expect(failed.notebook.instructions).toHaveLength(1);
   expect(failed.statusReason).toContain('같은 자리');
   expect(calls).toBe(1);
+  const music = await page.evaluate(() => (window as unknown as { musicCounts: { notes: number; fades: number } }).musicCounts);
+  expect(music.notes).toBeGreaterThan(0);
+  expect(music.fades, 'music restarts during the run').toBe(0);
   await expect(page.getByText(failed.statusReason!, { exact: false }).first()).toBeVisible();
   await page.waitForTimeout(500);
   expect((await state()).notebook.deaths).toBe(1);

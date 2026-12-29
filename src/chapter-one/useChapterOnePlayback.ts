@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { roomsForRun } from "../game/chapter-layout";
 import { retry, startRun, step } from "../game/core";
-import { MEMORY_DUNGEON_STAGE_ID, setMusicPlayback } from "../game/music";
 import type { RunState } from "../game/types";
 import type { ChapterOneBridge, useChapterOneSave } from "./useChapterOneSave";
 
@@ -103,13 +101,4 @@ export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>
 
   return { started, paused, setPaused, hidden, animating, atEntrance, setAtEntrance, sceneByScene, awaitingNext,
     playNext, onPlaybackEnd, enter, depart, leave, showNextScene, changeSceneByScene, togglePause };
-}
-
-/** Chapter 1 music follows the scene and stops while anything covers it. */
-export function useChapterOneMusic(state: RunState, playing: boolean) {
-  const intensity = state.room >= roomsForRun(state).length - 1 ? "climax" : "main";
-  useEffect(() => {
-    setMusicPlayback({ stageId: MEMORY_DUNGEON_STAGE_ID, playing, intensity });
-  }, [playing, intensity]);
-  useEffect(() => () => setMusicPlayback({ stageId: MEMORY_DUNGEON_STAGE_ID, playing: false }), []);
 }
