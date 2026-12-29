@@ -1,6 +1,7 @@
 import { postInterpretJson } from "./services/interpret-api";
 import { useEffect, useMemo, useRef, useState } from "react";
-import App, { type ChapterOneStorageBridge } from "./App";
+import { ChapterOnePlay } from "./chapter-one/ChapterOnePlay";
+import type { ChapterOneBridge } from "./chapter-one/useChapterOneSave";
 import { StageRoadmap } from "./components/StageRoadmap";
 import { CampaignPlay } from "./components/CampaignPlay";
 import { CampaignRepository, type CampaignRepositoryResult, type CampaignRepositorySnapshot } from "./campaign/repository";
@@ -125,7 +126,7 @@ export default function CampaignShell() {
       if ((await save({ kind: "world", run: fresh })).ok) setRoute({ kind: "world", stageId: id });
     }
   }
-  const bridge: ChapterOneStorageBridge | undefined = useMemo(() => route.kind !== "legacy" ? undefined : {
+  const bridge: ChapterOneBridge | undefined = useMemo(() => route.kind !== "legacy" ? undefined : {
     initial: route.initial,
     save: (data) => save({ kind: "legacy", save: data }),
     onRoadmap: map,
@@ -134,7 +135,7 @@ export default function CampaignShell() {
   }, [route, snapshot?.state.stages[0].bestScore]);
   if (!snapshot) return <main className="stage-roadmap"><h1>모험의 기억을 펼치고 있어요</h1>{error ? <><p role="alert">{error}</p><button type="button" onClick={() => void boot()}>다시 불러오기</button></> : <p role="status">기존 기록을 확인하고 있어요…</p>}</main>;
   if (conflicted.current) return <main className="stage-roadmap"><h1>다른 창에서 이어진 모험</h1><p role="alert">{error}</p><button type="button" onClick={() => download(snapshot)}>이 창의 기록 보관하기</button><button type="button" onClick={() => void boot()}>최신 기록 불러오기</button></main>;
-  if (route.kind === "legacy" && bridge) return <App key={route.key} bridge={bridge} />;
+  if (route.kind === "legacy" && bridge) return <ChapterOnePlay key={route.key} bridge={bridge} />;
   const active: CampaignStoredRun | null | undefined = route.kind === "world" ? finished?.stageId === route.stageId ? { kind: "world", run: finished } : snapshot.activeRuns.find((item) => item.reference.stageId === route.stageId)?.run : null;
   const stage = active?.kind === "world" ? resolveStage(active.run.stageId) : null;
   const sharedHeader = <header className="campaign-controls" style={{ maxWidth: 1052, margin: "20px auto", padding: "0 24px" }}><button type="button" className="subtle" disabled={busy} onClick={() => void mutate((current) => repository.updateSettings({ ...settings, muted: !settings.muted }, { writer, expected: current.state }))}>{settings.muted ? "소리 켜기" : "소리 끄기"}</button><label><input type="checkbox" checked={settings.reducedMotion} disabled={busy} onChange={(event) => { const checked = event.target.checked; void mutate((current) => repository.updateSettings({ ...settings, reducedMotion: checked }, { writer, expected: current.state })); }} /> 움직임 줄이기</label>{error ? <p role="alert">{error}</p> : null}</header>;

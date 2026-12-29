@@ -1,13 +1,11 @@
 import type { Page } from "@playwright/test";
 
 const productionEntry = /from\s+["']\/src\/CampaignShell\.tsx(?:\?[^"']*)?["']/;
-const chapterEntry = 'from "/src/App.tsx"';
+const chapterEntry = 'from "/scripts/chapter-one-page.tsx"';
 
 /**
- * Keep Chapter 1 browser regressions on the standalone Chapter 1 App while the
- * production entry renders CampaignShell. The Vite-transformed entry retains
- * its React StrictMode, fonts, and stylesheet imports; only its root component
- * import is redirected for this page.
+ * Open Chapter 1 alone instead of the campaign. The Vite-transformed entry keeps
+ * its StrictMode, fonts and stylesheet; only its root component is replaced.
  */
 export async function installChapterOneBrowserHarness(page: Page): Promise<void> {
   await page.route("**/src/main.tsx*", async (route) => {

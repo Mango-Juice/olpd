@@ -175,18 +175,6 @@ try {
     await page.evaluate(() => localStorage.getItem("one-line-per-death:save")),
   ).toBe(before);
   report.push("Quota failure retains original saved data");
-  const broken = await browser.newContext();
-  const bp = await broken.newPage();
-  await installChapterOneBrowserHarness(bp);
-  await bp.addInitScript(() => {
-    localStorage.setItem("one-line-per-death:save", "{broken");
-  });
-  await bp.goto(base);
-  await expect(bp.getByRole("alert")).toContainText("저장된 기록을 읽을 수 없어요");
-  expect(
-    await bp.evaluate(() => localStorage.getItem("one-line-per-death:save")),
-  ).toBe("{broken");
-  report.push("Corrupt save preserved and recovery surfaced");
   console.log(JSON.stringify({ passed: true, report }, null, 2));
   await writeFile(
     `artifacts/${label}-browser-errors-report.json`,

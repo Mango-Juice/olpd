@@ -1,6 +1,6 @@
 import { postInterpretJson } from "./services/interpret-api";
 import { useRef, useState } from "react";
-import App from "./App";
+import { ChapterOnePlay } from "./chapter-one/ChapterOnePlay";
 import { StageRoadmap } from "./components/StageRoadmap";
 import type { CampaignState } from "./campaign/progress";
 import { CampaignPlay } from "./components/CampaignPlay";
@@ -93,7 +93,7 @@ export default function QaShell() {
   const header = <aside className="qa-banner" aria-label="로컬 QA 모드"><strong>LOCAL QA</strong><span>모든 구현 장 바로 입장 · 일반 진행과 별도 저장 · 실제 AI 호출</span><button onClick={back}>QA 장 선택</button>{selected === null ? <button onClick={() => open(0, false)}>프롤로그</button> : <button onClick={() => open(Number(selected), true)}>새 QA 시작</button>}<a href="/">일반 플레이로 돌아가기</a></aside>;
   let content;
   if (current?.run.kind === "legacy") {
-    content = <App key={current.run.save.state.id} bridge={{ initial: current.run.save, startWithStory: selected === "0",
+    content = <ChapterOnePlay key={current.run.save.state.id} bridge={{ initial: current.run.save, startWithStory: selected === "0",
       save: async (save) => persist(selected!, { ...slotsRef.current[selected!], run: { kind: "legacy", save } }) ? { ok: true, value: undefined } : { ok: false, error: { code: "write", message: "QA 저장 실패" } },
       onRoadmap: back, onClearedPresentation: back, bestScore: null }} />;
   } else if (current?.run.kind === "world") {

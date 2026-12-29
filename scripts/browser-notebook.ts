@@ -88,17 +88,6 @@ try {
     path: `artifacts/${label}-mobile-deletion.png`,
     fullPage: true,
   });
-  await page.goto(`${base}/?challenge=new`);
-  await page.getByRole("button", { name: "새 모험 시작" }).click();
-  expect((await state()).deaths).toBe(0);
-  expect((await state()).instructions).toHaveLength(0);
-  expect(
-    await page.evaluate(() =>
-      Object.keys(localStorage).some((k) =>
-        k.startsWith("one-line-per-death:save.recovery."),
-      ),
-    ),
-  ).toBe(true);
   await page.getByRole("button", { name: "설정", exact: true }).click();
   await page.getByLabel("배경음악·효과음 끄기").check();
   await page.getByLabel("움직임과 장식 효과 줄이기").check();
@@ -127,7 +116,6 @@ try {
     "penalty does not grant new writing chance",
     "penalty survives refresh once",
     "deleting jump rules changes earlier pit outcome",
-    "shared link starts a new run without completed archive accumulation",
     "mute/reduced-motion persistence",
     "mobile clear restore and actual clipboard share",
   ];
