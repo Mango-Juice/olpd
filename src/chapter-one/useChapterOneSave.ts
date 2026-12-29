@@ -31,7 +31,7 @@ export function useChapterOneSave(bridge: ChapterOneBridge) {
   const settingsRef = useRef(settings);
   const bestRef = useRef(best);
   const conflictRef = useRef(false);
-  const saving = useRef(false);
+  const saving = useRef<Promise<unknown> | null>(null);
   const writer = useRef(crypto.randomUUID());
 
   const pack = useCallback((next: RunState): SaveData => makeSave(next, {
@@ -49,32 +49,46 @@ export function useChapterOneSave(bridge: ChapterOneBridge) {
     }
   }, [bridge]);
 
-  const commit = useCallback(async (next: RunState): Promise<boolean> => {
-    if (conflictRef.current || saving.current) return false;
-    saving.current = true;
-    try {
-      const nextBest = next.phase === "cleared" ? Math.min(bestRef.current ?? Infinity, score(next)) : bestRef.current;
-      const saved = await store({ ...pack(next), best: nextBest });
-      if (!saved.ok) {
-        setStorageError("자동 저장을 완료하지 못했어요. 기록을 내보내거나 저장을 다시 시도해 주세요.");
-        if (saved.error.code === "conflict") {
-          conflictRef.current = true;
-          setConflict(true);
-        }
-        return false;
+  /**
+   * Waits for a save already under way. A playback callback can fire during one, and must
+   * compute its next step from what that save leaves behind.
+   */
+  const settled = useCallback(async () => {
+    while (saving.current) await saving.current;
+  }, []);
+
+  const write = useCallback(async (next: RunState): Promise<boolean> => {
+    const nextBest = next.phase === "cleared" ? Math.min(bestRef.current ?? Infinity, score(next)) : bestRef.current;
+    const saved = await store({ ...pack(next), best: nextBest });
+    if (!saved.ok) {
+      setStorageError("자동 저장을 완료하지 못했어요. 기록을 내보내거나 저장을 다시 시도해 주세요.");
+      if (saved.error.code === "conflict") {
+        conflictRef.current = true;
+        setConflict(true);
       }
-      setStorageError("");
-      bestRef.current = nextBest;
-      setBest(nextBest);
-      stateRef.current = next;
-      setState(next);
-      return true;
-    } finally {
-      saving.current = false;
+      return false;
     }
+    setStorageError("");
+    bestRef.current = nextBest;
+    setBest(nextBest);
+    stateRef.current = next;
+    setState(next);
+    return true;
   }, [pack, store]);
 
+  const commit = useCallback(async (next: RunState): Promise<boolean> => {
+    if (conflictRef.current || saving.current) return false;
+    const writing = write(next);
+    saving.current = writing;
+    try {
+      return await writing;
+    } finally {
+      saving.current = null;
+    }
+  }, [write]);
+
   const changeSettings = async (next: Settings) => {
+    await settled();
     const previous = settingsRef.current;
     settingsRef.current = next;
     if (await commit({ ...stateRef.current, revision: stateRef.current.revision + 1 })) setSettings(next);
@@ -90,5 +104,5 @@ export function useChapterOneSave(bridge: ChapterOneBridge) {
     URL.revokeObjectURL(url);
   };
 
-  return { resumed, state, stateRef, settings, settingsRef, best, storageError, conflict, conflictRef, commit, changeSettings, download };
+  return { resumed, state, stateRef, settings, settingsRef, best, storageError, conflict, conflictRef, commit, settled, changeSettings, download };
 }

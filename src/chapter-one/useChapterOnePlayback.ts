@@ -6,7 +6,7 @@ import type { ChapterOneBridge, useChapterOneSave } from "./useChapterOneSave";
 
 /** Steps the saved run forward, one judgment per finished animation. */
 export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>, bridge: ChapterOneBridge) {
-  const { stateRef, commit, conflict, conflictRef } = save;
+  const { stateRef, commit, settled, conflict, conflictRef } = save;
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
   const hidden = usePageHidden();
@@ -27,6 +27,7 @@ export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>
   }, [bridge]);
 
   const playNext = useCallback(async () => {
+    await settled();
     if (conflictRef.current) return false;
     const current = stateRef.current;
     const next = step(current);
@@ -38,7 +39,7 @@ export function useChapterOnePlayback(save: ReturnType<typeof useChapterOneSave>
     setAnimating(acted);
     if (!acted) presentCleared(next);
     return true;
-  }, [commit, conflictRef, presentCleared, stateRef]);
+  }, [commit, conflictRef, presentCleared, settled, stateRef]);
 
   const onPlaybackEnd = useCallback(async () => {
     if (stateRef.current.phase !== "running") {

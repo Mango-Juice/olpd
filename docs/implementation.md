@@ -48,6 +48,6 @@
 | `test:ui`, `test:notebook`, `test:composer`, `test:drag` | 화면 크기, 메모장, 해석 중 입력창 배치, 메모 순서 바꾸기 |
 | `test:errors`, `test:priority`, `test:hints`, `test:stagnation` | 해석 오류, 수칙 순서, 접촉 힌트, 진전 없는 반복의 정지 |
 | `test:campaign:scenes`, `test:canvas`, `test:roadmap` | 후속 장 장면의 크기, 멈춘 동안의 그리기, 장 선택 |
-| `test:campaign:storage`, `test:campaign:recovery`, `test:retired-tail` | IndexedDB 저장과 이전, 옛 활성 실행 보존, 없앤 1장 구간의 저장 |
+| `test:campaign:storage`, `test:campaign:recovery`, `test:retired-tail`, `test:slow-save` | IndexedDB 저장과 이전, 옛 활성 실행 보존, 없앤 1장 구간의 저장, 저장이 느릴 때의 진행 |
 
 두 검사 모두 실제 AI의 해석 정확도나 사람이 느끼는 난이도를 보여 주지 않는다. 실제 AI는 유료인 `eval:*`, `test:priority:live`, `test:guards`로만 표본 확인하며, 그 결과를 전체 정확도로 옮겨 말하지 않는다.

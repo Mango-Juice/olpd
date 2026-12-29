@@ -30,6 +30,7 @@
     "test:hints": "tsx scripts/browser-contact-hints.ts",
     "test:retired-tail": "tsx scripts/browser-retired-tail.ts",
     "test:roadmap": "tsx scripts/browser-storybook-roadmap.ts",
+    "test:slow-save": "tsx scripts/browser-slow-save.ts",
     "test:stagnation": "tsx scripts/browser-stagnation.ts",
     "generate:og": "tsx scripts/generate-social-image.ts",
     "check:seo": "tsx scripts/check-public-site.ts"
