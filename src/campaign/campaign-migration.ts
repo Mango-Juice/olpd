@@ -1,5 +1,6 @@
 import type { SaveData } from "../game/types";
-import { isRecord } from "../game/values";
+import { isRecord, sameStoredValue } from "../game/values";
+import { lowerScore, rememberedBest, scoreOrNull } from "./best-score";
 import {
   decodeDocument,
   encodeDocument,
@@ -55,28 +56,8 @@ interface LegacyRun<Run> {
   cleared: boolean;
 }
 
-/** Deep equality for the JSON values a run serializes to. */
-export function sameStoredValue(left: unknown, right: unknown): boolean {
-  if (Object.is(left, right)) return true;
-  if (typeof left !== "object" || left === null || typeof right !== "object" || right === null
-    || Array.isArray(left) !== Array.isArray(right)) return false;
-  const leftEntries = Object.entries(left);
-  return leftEntries.length === Object.keys(right).length
-    && leftEntries.every(([key, value]) => Object.hasOwn(right, key)
-      && sameStoredValue(value, (right as Record<string, unknown>)[key]));
-}
-
 function isArchive(value: unknown): value is Record<string, unknown> & { completedAt: number } {
   return isRecord(value) && typeof value.completedAt === "number" && Number.isFinite(value.completedAt) && value.completedAt >= 0;
-}
-
-function scoreOrNull(value: unknown): number | null {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
-}
-
-/** The best score a first-chapter save carried along with its run. */
-export function rememberedBest(payload: unknown): number | null {
-  return isRecord(payload) && payload.kind === "legacy" && isRecord(payload.save) ? scoreOrNull(payload.save.best) : null;
 }
 
 function retiredScore({ kind, payload }: RetiredRunRecord): number | null {
@@ -84,11 +65,6 @@ function retiredScore({ kind, payload }: RetiredRunRecord): number | null {
   const deaths = scoreOrNull(payload.run.notebook.deaths);
   const penaltyDeaths = scoreOrNull(payload.run.notebook.penaltyDeaths);
   return deaths === null || penaltyDeaths === null ? null : deaths + penaltyDeaths;
-}
-
-export function lowerScore(left: number | null, right: number | null): number | null {
-  if (left === null || right === null) return left ?? right;
-  return Math.min(left, right);
 }
 
 /** Turns first-chapter saves and document versions 2 to 4 into the current document. */

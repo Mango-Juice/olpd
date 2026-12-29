@@ -1,7 +1,8 @@
 import { clearStageArchives, listStageArchives, type StageArchive } from "../game/archive";
 import { browserStorage, loadSave, parseSave, STORAGE_KEY, type StorageLike } from "../game/storage";
 import type { SaveData, Settings } from "../game/types";
-import { isRecord } from "../game/values";
+import { isRecord, sameStoredValue } from "../game/values";
+import { lowerScore, rememberedBest } from "./best-score";
 import { browserIndexedDB, CampaignDatabase } from "./campaign-database";
 import {
   decodeDocument,
@@ -10,7 +11,7 @@ import {
   type CampaignDocument,
   type StoredRun,
 } from "./campaign-document";
-import { CampaignMigration, lowerScore, rememberedBest, sameStoredValue } from "./campaign-migration";
+import { CampaignMigration } from "./campaign-migration";
 import {
   completeVerifiedRun,
   setActiveRun,

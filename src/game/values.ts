@@ -29,3 +29,14 @@ export function isListOf(value: unknown, test: (item: unknown) => boolean): valu
 export function isOneOf(value: unknown, options: readonly string[]): boolean {
   return options.includes(String(value));
 }
+
+/** Deep equality for the JSON values a run serializes to. */
+export function sameStoredValue(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (typeof left !== "object" || left === null || typeof right !== "object" || right === null
+    || Array.isArray(left) !== Array.isArray(right)) return false;
+  const leftEntries = Object.entries(left);
+  return leftEntries.length === Object.keys(right).length
+    && leftEntries.every(([key, value]) => Object.hasOwn(right, key)
+      && sameStoredValue(value, (right as Record<string, unknown>)[key]));
+}
