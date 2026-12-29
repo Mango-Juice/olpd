@@ -639,12 +639,8 @@ const report =
   `허용 지침마다 7개 관찰 상황을 모두 채점한다. 튜토리얼·대표 사례는 행동과 7개 상황 전체 집합까지 정확히 일치해야 통과한다. 이 수치는 이 저장소의 고정 합성 평가 세트에 대한 결과이며 전체 한국어 정확도를 뜻하지 않는다.\n\n` +
   `## 범주별 결과\n\n${groupLines.join("\n")}\n\n` +
   `## 불일치\n\n${failures.length ? failures.join("\n") : "없음"}\n`;
-if (!evalFilter)
-  await writeFile(
-    `docs/jev-evaluation-${new Date().toISOString().slice(0, 10)}.md`,
-    report,
-    "utf8",
-  );
+const reportPath = `artifacts/jev-evaluation-${new Date().toISOString().slice(0, 10)}.md`;
+if (!evalFilter) await writeFile(reportPath, report, "utf8");
 if (evalFilter && failures.length) console.log(JSON.stringify({ failures }));
 console.log(
   JSON.stringify({
@@ -659,7 +655,7 @@ console.log(
     inputTokens: metrics.inputTokens,
     outputTokens: metrics.outputTokens,
     estimatedInputCostUsd,
-    report: `docs/jev-evaluation-${new Date().toISOString().slice(0, 10)}.md`,
+    report: reportPath,
   }),
 );
 const rejectionAccuracy =
