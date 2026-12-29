@@ -6,8 +6,14 @@ import { parseStageRun } from '../src/campaign/run-validation';
 import { createCampaignRun, createStageRun, writeStageProgram, departStage, advanceStage, acknowledgePresentation, retryStage, abandonStage, type StageRun } from '../src/campaign/run';
 import { stageDynamics } from '../src/campaign/level';
 
-function settle(run: StageRun, stage: typeof SPATIAL_STAGES[number]): StageRun {
-  for(let i=0;i<512 && ['running','waiting'].includes(run.phase);i++) run=advanceStage(acknowledgePresentation(run),stageDynamics(stage));
+/** Reads the run back from storage, as a reload at this step would. */
+function reload(run: StageRun): StageRun {
+  const stored = parseStageRun(JSON.parse(JSON.stringify(run)));
+  expect(stored, `${run.world.segmentId}: a save no reload could read after "${run.statusReason}"`).not.toBeNull();
+  return stored!;
+}
+function settle(run: StageRun, stage: typeof SPATIAL_STAGES[number], afterStep = (next: StageRun) => next): StageRun {
+  for(let i=0;i<512 && ['running','waiting'].includes(run.phase);i++) run=afterStep(advanceStage(acknowledgePresentation(run),stageDynamics(stage)));
   return acknowledgePresentation(run);
 }
 describe('spatial campaign integration (explicit fixtures, no AI)', () => {
@@ -56,7 +62,8 @@ describe('spatial campaign integration (explicit fixtures, no AI)', () => {
         learned.add(sceneId);
         run=writeStageProgram(run,spatialFixtureProgram(intent));
         if(run.phase==='failed') run=acknowledgePresentation(retryStage(run));
-        run=settle(departStage(run),stage);
+        // Reading every step back is slow, and the steps are saved alike in every chapter.
+        run=settle(departStage(run),stage,stage.id===2?reload:undefined);
         expect(run.notebook.instructions).toHaveLength(learned.size);
       }
       expect(run.phase,run.statusReason??'unfinished').toBe('cleared');
