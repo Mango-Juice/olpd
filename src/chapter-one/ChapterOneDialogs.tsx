@@ -1,11 +1,47 @@
+import { useState } from "react";
 import Modal from "../components/Modal";
-import { PlayShareDialog } from "../components/PlayDialogs";
+import { PlayRestartDialog, PlaySettingsDialog, PlayShareDialog } from "../components/PlayDialogs";
 import { ACTION_LABELS, OBSERVATIONS } from "../game/content";
 import { score } from "../game/core";
-import type { ExecutionEvent, RunState } from "../game/types";
+import type { ExecutionEvent, RunState, Settings } from "../game/types";
 import { instructionText } from "./scene-text";
 
-export function EventHistoryDialog({ events, onClose }: { events: ExecutionEvent[]; onClose: () => void }) {
+export type Popup = "settings" | "new" | "share" | "storage" | "history";
+
+interface Props {
+  popup: Popup | null;
+  onPopup: (popup: Popup | null) => void;
+  state: RunState;
+  shownEvents: ExecutionEvent[];
+  settings: Settings;
+  onSettings: (settings: Settings) => void;
+  onExport: () => void;
+  storageError: string;
+  onRetrySave: () => void;
+  onRoadmap: () => void;
+  onRestart: () => void;
+  restartDisabled: boolean;
+  notice: string;
+  onNotice: (text: string) => void;
+}
+
+/** The one dialog open over the chapter, if any. */
+export function ChapterOneDialog(props: Props) {
+  const { popup, onPopup, onExport } = props;
+  // Stays as chosen while the player closes and reopens the share dialog.
+  const [includeNotes, setIncludeNotes] = useState(false);
+  const close = () => onPopup(null);
+  switch (popup) {
+    case "history": return <EventHistoryDialog events={props.shownEvents} onClose={close} />;
+    case "settings": return <PlaySettingsDialog settings={props.settings} onChange={props.onSettings} onExport={onExport} onNew={() => onPopup("new")} onClose={close} />;
+    case "new": return <PlayRestartDialog firstChapter onRestart={props.onRestart} disabled={props.restartDisabled} onClose={close} />;
+    case "storage": return <StorageDialog problem={props.storageError} onExport={onExport} onRetry={props.onRetrySave} onRoadmap={props.onRoadmap} onClose={close} />;
+    case "share": return <ShareDialog state={props.state} includeNotes={includeNotes} onIncludeNotes={setIncludeNotes} notice={props.notice} onNotice={props.onNotice} onClose={close} />;
+    case null: return null;
+  }
+}
+
+function EventHistoryDialog({ events, onClose }: { events: ExecutionEvent[]; onClose: () => void }) {
   return (
     <Modal title="용사가 기억한 순간들" onClose={onClose}>
       <p>장면은 잠시 멈췄어요. 읽은 뒤 재생 버튼으로 계속할 수 있어요.</p>
@@ -27,7 +63,7 @@ export function EventHistoryDialog({ events, onClose }: { events: ExecutionEvent
   );
 }
 
-export function StorageDialog({ problem, onExport, onRetry, onRoadmap, onClose }: {
+function StorageDialog({ problem, onExport, onRetry, onRoadmap, onClose }: {
   problem: string; onExport: () => void; onRetry: () => void; onRoadmap: () => void; onClose: () => void;
 }) {
   return (
@@ -51,7 +87,7 @@ function shareText(state: RunState, includeNotes: boolean): string {
     includeNotes ? `\n\n나의 메모장\n${notes}` : ""}\n\n${location.origin}${location.pathname}?challenge=new`;
 }
 
-export function ShareDialog({ state, includeNotes, onIncludeNotes, notice, onNotice, onClose }: {
+function ShareDialog({ state, includeNotes, onIncludeNotes, notice, onNotice, onClose }: {
   state: RunState; includeNotes: boolean; onIncludeNotes: (value: boolean) => void; notice: string; onNotice: (text: string) => void; onClose: () => void;
 }) {
   const text = shareText(state, includeNotes);

@@ -1,24 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { DungeonCanvas } from "../components/DungeonCanvas";
 import { MemoryNotebook } from "../components/MemoryNotebook";
 import { PlayHeader, PlayHints, PlayIntro, PlayLayout, PlayStageProgress, PlayUtilityActions } from "../components/PlayChrome";
 import { PlayCommandComposer } from "../components/PlayCommandComposer";
-import { PlayContactHint } from "../components/PlayContactHint";
-import { PlayRestartDialog, PlaySettingsDialog } from "../components/PlayDialogs";
 import { PlayFooter } from "../components/PlayFooter";
 import {
   PlayClearPanel,
   PlayDeathScore,
   PlayLaunchControls,
-  PlaySceneCaption,
-  PlaySceneFooter,
-  PlaySceneHeading,
   PlaySessionControls,
 } from "../components/PlaySessionControls";
 import { StoryPrologue } from "../components/StoryPrologue";
 import { playSound, setAudioMuted, unlockAudio } from "../game/audio";
 import { roomsForRun } from "../game/chapter-layout";
-import { ACTION_LABELS, CONFIG, OBSERVATIONS } from "../game/content";
+import { ACTION_LABELS, CONFIG } from "../game/content";
 import {
   abandon,
   addInstruction,
@@ -29,19 +23,18 @@ import {
   newChapterRun,
   placeInstruction,
 } from "../game/core";
-import { chapterOneContactHint, chapterOneHints, chapterOneLearningHint } from "../game/hints/chapter-one";
+import { chapterOneHints, chapterOneLearningHint } from "../game/hints/chapter-one";
 import { MEMORY_DUNGEON_STAGE_ID } from "../game/music-config";
 import type { Interpretation, RunState } from "../game/types";
 import { useMobileKeyboardLayout } from "../hooks/useMobileKeyboardLayout";
 import { usePlayCommand } from "../hooks/usePlayCommand";
 import { useStageMusic } from "../hooks/useStageMusic";
-import { EventHistoryDialog, ShareDialog, StorageDialog } from "./ChapterOneDialogs";
+import { ChapterOneDialog, type Popup } from "./ChapterOneDialogs";
+import { ChapterOneScene } from "./ChapterOneScene";
+import { FirstGuide, TitleStart } from "./ChapterOneTitle";
 import { interpretChapterLine } from "./interpret";
-import { captionText, footerStatus, stoppedWithoutInstruction } from "./scene-text";
 import { useChapterOnePlayback } from "./useChapterOnePlayback";
 import { useChapterOneSave, type ChapterOneBridge } from "./useChapterOneSave";
-
-type Popup = "settings" | "new" | "share" | "storage" | "history";
 
 /** Chapter 1: the prologue, then six rooms sharing one notebook. */
 export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
@@ -54,7 +47,6 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
   const [popup, setPopup] = useState<Popup | null>(null);
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState("");
-  const [shareNotes, setShareNotes] = useState(false);
   const keyboardOpen = useMobileKeyboardLayout(draft.length > 0);
   const busy = useRef(false);
 
@@ -157,23 +149,25 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
     setPopup(null);
   });
 
+  const retrySave = async () => {
+    if (!(await commit(stateRef.current))) return;
+    setPopup(null);
+    if (stateRef.current.phase === "running") await playback.playNext();
+  };
+
   const changeSettings = (next: typeof settings) => void exclusively(() => save.changeSettings(next));
 
   const { phase } = state;
   const rooms = roomsForRun(state);
   const observation = currentObservation(state);
   const event = state.lastEvent;
-  const scene = { state, animating, atEntrance };
-  const stopped = stoppedWithoutInstruction(scene);
   const reachedRoom = animating && event ? event.room : state.room;
   const displayedRoom = Math.min(reachedRoom, rooms.length - 1);
   const room = rooms[displayedRoom];
-  const contactHint = started && !animating ? chapterOneContactHint(state) : null;
   const learningHint = started ? chapterOneLearningHint(state, displayedRoom) : null;
   const resting = started && !animating && (phase === "ready" || phase === "dead");
   const canReorder = resting && !command.pending;
   const shownEvents = animating && !awaitingNext ? state.events.slice(0, -1) : state.events;
-  const besideSidePath = OBSERVATIONS[event?.observation ?? observation.id].sidePath && !atEntrance;
 
   return (
     <div className={`shell ${keyboardOpen ? "keyboard-open" : ""}`} onPointerDown={() => unlockAudio()}>
@@ -214,49 +208,24 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
       ) : (
         <PlayLayout>
           <section className="game-panel" aria-label="던전 플레이">
-            <div className={`scene-frame ${besideSidePath ? "has-side-path" : ""}`}>
-              <PlaySceneHeading eyebrow={`첫 번째 여정 · STAGE 1-${displayedRoom + 1}`} title={room.name}>
-                <span className="chapter-number">{displayedRoom + 1} / {rooms.length}</span>
-              </PlaySceneHeading>
-              <div className="canvas-holder">
-                <DungeonCanvas
-                  key={stopped ? "waiting-for-instruction" : "playing-instruction"}
-                  observation={observation}
-                  event={started && !stopped ? event : null}
-                  phase={started ? phase : "title"}
-                  paused={paused || hidden || !!popup}
-                  reducedMotion={settings.reducedMotion}
-                  onPlaybackEnd={playback.onPlaybackEnd}
-                  onSceneModeChange={(mode) => playback.setAtEntrance(mode === "entrance")}
-                  onSound={(cue) => playSound(cue, settingsRef.current.muted)}
-                  roomName={room.name}
-                />
-              </div>
-              {started && (stopped || (event && (animating || phase === "dead" || phase === "blocked"))) && (
-                <PlaySceneCaption returning={atEntrance} accident={!animating && phase === "dead" && !stopped} animating={animating} {...captionText(scene)}>
-                  <PlayContactHint text={contactHint?.text ?? null} className={contactHint?.key === "combined-hazards" ? "route-hint" : undefined} />
-                </PlaySceneCaption>
-              )}
+            <ChapterOneScene
+              state={state}
+              playback={playback}
+              displayedRoom={displayedRoom}
+              covered={popup !== null}
+              reducedMotion={settings.reducedMotion}
+              pending={command.pending}
+              onSound={(cue) => playSound(cue, settingsRef.current.muted)}
+            >
               {!started && (
-                <div className="title-start">
-                  <button className="primary" onClick={begin}>
-                    {!resumed ? "첫 번째 한 줄 남기기" : fromSharedLink ? "새 모험 시작" : "모험 이어하기"}{" "}
-                    <span>→</span>
-                  </button>
-                  {resumed && (
-                    <button className="secondary" onClick={() => setPopup("new")}>
-                      새 도전
-                    </button>
-                  )}
-                </div>
+                <TitleStart
+                  label={!resumed ? "첫 번째 한 줄 남기기" : fromSharedLink ? "새 모험 시작" : "모험 이어하기"}
+                  resumed={resumed !== null}
+                  onBegin={begin}
+                  onNew={() => setPopup("new")}
+                />
               )}
-              <PlaySceneFooter
-                status={footerStatus(scene, { started, pending: command.pending, resting: paused || hidden })}
-                playing={started && (animating || phase === "running")}
-                paused={paused}
-                onTogglePause={playback.togglePause}
-              />
-            </div>
+            </ChapterOneScene>
             {started ? (
               <PlaySessionControls
                 sceneByScene={playback.sceneByScene}
@@ -347,57 +316,22 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
         </PlayLayout>
       )}
       <PlayFooter onRestart={() => setPopup("new")} disabled={command.pending} />
-      {popup === "history" && <EventHistoryDialog events={shownEvents} onClose={() => setPopup(null)} />}
-      {popup === "settings" && (
-        <PlaySettingsDialog
-          settings={settings}
-          onChange={changeSettings}
-          onExport={save.download}
-          onNew={() => setPopup("new")}
-          onClose={() => setPopup(null)}
-        />
-      )}
-      {popup === "new" && (
-        <PlayRestartDialog firstChapter onRestart={() => void startOver()} disabled={command.pending} onClose={() => setPopup(null)} />
-      )}
-      {popup === "storage" && (
-        <StorageDialog
-          problem={storageError}
-          onExport={save.download}
-          onRetry={async () => {
-            if (!(await commit(stateRef.current))) return;
-            setPopup(null);
-            if (stateRef.current.phase === "running") await playback.playNext();
-          }}
-          onRoadmap={bridge.onRoadmap}
-          onClose={() => setPopup(null)}
-        />
-      )}
-      {popup === "share" && (
-        <ShareDialog state={state} includeNotes={shareNotes} onIncludeNotes={setShareNotes} notice={notice} onNotice={setNotice} onClose={() => setPopup(null)} />
-      )}
+      <ChapterOneDialog
+        popup={popup}
+        onPopup={setPopup}
+        state={state}
+        shownEvents={shownEvents}
+        settings={settings}
+        onSettings={changeSettings}
+        onExport={save.download}
+        storageError={storageError}
+        onRetrySave={retrySave}
+        onRoadmap={bridge.onRoadmap}
+        onRestart={() => void startOver()}
+        restartDisabled={command.pending}
+        notice={notice}
+        onNotice={setNotice}
+      />
     </div>
-  );
-}
-
-const FIRST_GUIDE = [
-  ["용사에게 한 줄을 써요.", "용사는 네 말을 그대로 믿어요."],
-  ["넘어지면 한 줄을 더.", "몸은 부활해도 기억은 남아요."],
-  ["쌓인 기억으로 문 너머까지.", "함께 배우며 던전을 탈출해요."],
-];
-
-function FirstGuide() {
-  return (
-    <ol className="first-guide">
-      {FIRST_GUIDE.map(([step, reason], index) => (
-        <li key={step}>
-          <b>{`0${index + 1}`}</b>
-          <span>
-            {step}
-            <small>{reason}</small>
-          </span>
-        </li>
-      ))}
-    </ol>
   );
 }
