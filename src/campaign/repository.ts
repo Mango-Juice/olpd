@@ -351,7 +351,8 @@ export class CampaignRepository<Run extends object> {
     try {
       const storage = this.localStorage();
       const bytes = storage?.getItem(STORAGE_KEY) ?? null;
-      if (bytes !== null) {
+      // A finished save still here was not summarized: the archive could not be read. A later load tries again.
+      if (bytes !== null && !this.readFinishedLocalSave()) {
         const save: unknown = JSON.parse(bytes);
         if (isRecord(save) && isRetiredChapterOne(save.state)) this.removeLocalSave(bytes);
       }

@@ -17,6 +17,7 @@ import {
   type StorageLike,
 } from "../src/game/storage";
 import type { Interpretation, SaveData } from "../src/game/types";
+import { createClearedSave } from "../scripts/browser-fixtures";
 import { assertOk } from "./fixtures/assert-ok";
 import { MemoryDocumentStore } from "./fixtures/memory-document-store";
 
@@ -779,5 +780,33 @@ describe("retired Chapter 1 cleanup", () => {
     expect(loaded.ok && loaded.value.activeRuns).toEqual([]);
     expect(storage.getItem(STORAGE_KEY)).toBeNull();
     expect(storage.getItem("one-line-per-death:legacy-onboarding:v1")).toBeNull();
+  });
+
+  it.each([
+    ["without a layout", makeLegacyFixture("old-clear", true, 10)],
+    ["of layout 1", { ...makeLegacyFixture("old-clear", true, 10), state: { ...makeLegacyFixture("old-clear", true, 10).state, layoutVersion: 1 as const } }],
+    ["of layout 3", createClearedSave("old-tab")],
+  ])("keeps a clear %s that could not be summarized while the archive was unreadable", async (_, clear) => {
+    const storage = new MemoryStorage() as MemoryStorage & { removeItem: (key: string) => void };
+    storage.removeItem = (key) => { storage.values.delete(key); };
+    const documentStore = new MemoryDocumentStore();
+    const open = (legacyArchiveReader?: null) => new CampaignRepository<CampaignStoredRun>(campaignAuthority(() => null), {
+      documentStore, legacyStorage: storage, legacyArchiveReader, migrateLegacyRun: (save) => ({ kind: "legacy", save }),
+    }).loadOrCreate("tab");
+    assertOk(await open(null));
+
+    const bytes = JSON.stringify(clear);
+    storage.setItem(STORAGE_KEY, bytes);
+    // Without a reader the repository opens the real archive, which does not exist here.
+    const unreadable = await open();
+    assertOk(unreadable);
+    expect(unreadable.value.state.stages[0].completion).toBeNull();
+    expect(storage.getItem(STORAGE_KEY)).toBe(bytes);
+
+    const readable = await open(null);
+    assertOk(readable);
+    expect(readable.value.state.stages[0].status).toBe("completed");
+    expect(readable.value.state.stages[1].status).toBe("unlocked");
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
   });
 });
