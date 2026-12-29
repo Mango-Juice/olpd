@@ -12,6 +12,8 @@ import {
   grantMemoryWrite,
   moveMemory,
   placeMemory,
+  type MemoryDirection,
+  type MemoryPlacement,
 } from "./memory";
 import type {
   Action,
@@ -265,7 +267,7 @@ export function addInstruction(
 export function moveInstruction(
   state: RunState,
   instructionId: string,
-  direction: "up" | "down",
+  direction: MemoryDirection,
 ): RunState {
   if (state.phase !== "ready" && state.phase !== "dead") return state;
 
@@ -290,7 +292,7 @@ export function placeInstruction(
   state: RunState,
   instructionId: string,
   targetId: string,
-  position: "before" | "after",
+  position: MemoryPlacement,
 ): RunState {
   if (state.phase !== "ready" && state.phase !== "dead") return state;
   if (instructionId === targetId) return state;

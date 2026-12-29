@@ -1,3 +1,4 @@
+import type { MemoryDirection, MemoryPlacement } from "../game/memory.js";
 import { nextStagnation, STAGNATION_LIMIT, type StagnationState } from "./stagnation.js";
 import {
   createNotebook,
@@ -152,7 +153,7 @@ export function deleteStageProgram(run: StageRun, instructionId: string): StageR
   };
 }
 
-export function moveStageProgram(run: StageRun, instructionId: string, direction: "up" | "down"): StageRun {
+export function moveStageProgram(run: StageRun, instructionId: string, direction: MemoryDirection): StageRun {
   if (run.phase !== "bookmark" && run.phase !== "failed") return run;
   const from = visibleIndex(run, instructionId);
   if (from < 0) return run;
@@ -165,7 +166,7 @@ export function moveStageProgram(run: StageRun, instructionId: string, direction
     { kind: "reorder", revision, life: run.notebook.deaths + 1, instructionId, instructionText: instruction.text, from, to }] } };
 }
 
-export function placeStageProgram(run: StageRun, instructionId: string, targetId: string, position: "before" | "after"): StageRun {
+export function placeStageProgram(run: StageRun, instructionId: string, targetId: string, position: MemoryPlacement): StageRun {
   if (run.phase !== "bookmark" && run.phase !== "failed") return run;
   const from = visibleIndex(run, instructionId);
   if (from < 0) return run;

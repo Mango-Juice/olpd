@@ -6,6 +6,8 @@ import {
   grantMemoryWrite,
   moveMemory,
   placeMemory,
+  type MemoryDirection,
+  type MemoryPlacement,
 } from "../game/memory.js";
 import type { InstructionProgram } from "./types";
 
@@ -176,7 +178,7 @@ export function deleteProgram(book: Notebook, id: string): Notebook {
 }
 
 /** One-slot movement; up means toward the visible top. */
-export function moveProgram(book: Notebook, id: string, direction: "up" | "down"): Notebook {
+export function moveProgram(book: Notebook, id: string, direction: MemoryDirection): Notebook {
   assertEditable(book);
   return moveMemory<InstructionProgram, Notebook>(book, id, direction, (item) => item.id);
 }
@@ -186,7 +188,7 @@ export function placeProgram(
   book: Notebook,
   id: string,
   targetId: string,
-  position: "before" | "after",
+  position: MemoryPlacement,
 ): Notebook {
   assertEditable(book);
   return placeMemory<InstructionProgram, Notebook>(book, id, targetId, position, (item) => item.id);
