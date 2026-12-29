@@ -53,7 +53,7 @@
 ## 보안·운영·Git
 
 - 새 작업은 `codex/` 브랜치에서 진행하고 GitHub PR로 검토·통합한다. `main`에 직접 커밋·푸시하지 않는다.
-- PR 제목과 본문을 작성하거나 수정할 때는 `humanizer` 스킬을 참고한다. 겪었던 문제와 바뀐 동작부터 쉬운 문장으로 설명하고, 검증 결과와 남은 한계를 간결하게 적는다.
+- PR 제목과 본문을 작성하거나 수정할 때는 `humanize-korean` 스킬의 `references/quick-rules.md`를 참고한다. 겪었던 문제와 바뀐 동작부터 쉬운 문장으로 설명하고, 검증 결과와 남은 한계를 간결하게 적는다.
 
 - API 키는 서버에서만 읽고 `VITE_` 접두어를 붙이지 않는다. 키가 없으면 복구 가능한 오류를 표시한다. 실제 플레이에 모킹·키워드 대체 해석을 넣지 않으며 지침 원문·비밀값은 로그에 남기지 않는다.
 - `.env.local`, `.vercel/`, `node_modules/`, `dist/`, `artifacts/`는 추적하지 않는다. 커밋에는 해당 작업 파일만 포함하고 `git diff --check`와 스테이징 내용을 확인한다. 커밋·원격 전송·배포의 완료 상태는 각각 보고한다.
@@ -67,5 +67,3 @@
 - AI 해석·비용 조정: [Jev 평가](docs/jev-evaluation-2026-09-21.md), [DeepSeek 평가](docs/campaign-deepseek-probe.md)
 - 구현 현황·호환성·실측 확인: [캠페인 구현](docs/campaign-implementation.md), [검증 기록](docs/verification.md). 과거 실험은 [기록 안내](docs/history/README.md)에서 구분한다.
 - 공개 배포·검색·공유 설정: [운영 준비](docs/publishing.md)
-
-이 지침은 [OpenAI의 Astra 지침 정리 가이드](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)에 따라 작업 경계와 프로젝트 고유 계약을 중심으로 유지한다.
