@@ -3,5 +3,4 @@
 .campaign-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .campaign-story { margin-top: 24px; color: #c2bdab; font-family: "Gowun Batang", serif; line-height: 1.9; }
 .campaign-status:empty { display: none; }
-.campaign-play .campaign-scene-caption { padding: 0 18px 14px; }
 .campaign-play .campaign-scene-canvas { border-radius: 0; box-shadow: none; }
