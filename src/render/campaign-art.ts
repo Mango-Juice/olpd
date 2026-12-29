@@ -138,14 +138,6 @@ const drawRatchet: Shape = (ctx, entity) => {
   drawStateRing(ctx, locked);
 };
 
-const drawArm: Shape = (ctx) => {
-  ctx.lineWidth = 13; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(-24, -58); ctx.lineTo(2, -38); ctx.lineTo(-18, -18); ctx.stroke();
-  ctx.lineCap = "butt";
-  ctx.fillStyle = C.gold;
-  ctx.beginPath(); ctx.arc(-31, -65, 8, 0, Math.PI * 2); ctx.fill();
-};
-
 const drawPlate: Shape = (ctx) => {
   ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(-37, -5); ctx.lineTo(37, -5); ctx.lineTo(29, 5); ctx.lineTo(-29, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -176,22 +168,16 @@ const drawPlank: Shape = (ctx, entity) => {
   }
 };
 
-const drawCurtain: Shape = (ctx, entity) => {
-  const open = entity.properties.open || entity.properties.raised;
+/** Only the open curtain: a closed one is a body. */
+const drawCurtain: Shape = (ctx) => {
   ctx.strokeStyle = "#d9b46e";
   ctx.lineWidth = 5;
   ctx.beginPath(); ctx.moveTo(-42, -84); ctx.lineTo(42, -84); ctx.stroke();
   ctx.fillStyle = "#8d5879";
-  if (open) {
-    for (const x of [-31, 31]) {
-      ctx.beginPath(); ctx.moveTo(x - 10, -82); ctx.quadraticCurveTo(x, -44, x - 4, 0); ctx.lineTo(x + 10, 0); ctx.quadraticCurveTo(x + 5, -45, x + 10, -82); ctx.closePath(); ctx.fill();
-    }
-  } else {
-    roundedRect(ctx, -39, -82, 78, 82, 4); ctx.fill();
-    ctx.strokeStyle = "rgba(240,237,220,.22)"; ctx.lineWidth = 2;
-    for (let x = -26; x <= 26; x += 13) { ctx.beginPath(); ctx.moveTo(x, -79); ctx.lineTo(x, -3); ctx.stroke(); }
+  for (const x of [-31, 31]) {
+    ctx.beginPath(); ctx.moveTo(x - 10, -82); ctx.quadraticCurveTo(x, -44, x - 4, 0); ctx.lineTo(x + 10, 0); ctx.quadraticCurveTo(x + 5, -45, x + 10, -82); ctx.closePath(); ctx.fill();
   }
-  drawStateRing(ctx, open);
+  drawStateRing(ctx, true);
 };
 
 const drawFlower: Shape = (ctx) => {
@@ -367,12 +353,12 @@ const drawWing: Shape = (ctx, entity) => {
 export const SHAPES: Record<string, Shape | undefined> = {
   alcove: drawPath, bank: drawPath, heat: drawPath, "heated-path": drawPath, meeting: drawPath,
   passage: drawPath, path: drawPath, platform: drawPath, stage: drawPath,
-  arm: drawArm, arrival: drawExit, bench: drawBench, "closed-flower": drawFlower, control: drawHandle, crate: drawCrate,
+  arrival: drawExit, bench: drawBench, "closed-flower": drawFlower, control: drawHandle, crate: drawCrate,
   curtain: drawCurtain, door: drawDoor, duct: drawVent, exit: drawExit, flag: drawFlag, fog: drawFog, handle: drawHandle,
   hook: drawHook, key: drawKey, ladder: drawLadder, lantern: drawLantern, latch: drawLatch, object: drawBread,
   oven: drawOven, plank: drawPlank, plate: drawPlate, ratchet: drawRatchet, rope: drawRope, shelf: drawShelf,
   stairs: drawLadder, vent: drawVent, wall: drawDoor, water: drawWater, wedge: drawWedge, weight: drawWeight,
-  wind: drawPinwheel, "wind-panel": drawWing, windmill: drawPinwheel, window: drawWindow, wing: drawWing,
+  wind: drawPinwheel, "wind-panel": drawWing, window: drawWindow, wing: drawWing,
 };
 
 export function drawEntityShape(

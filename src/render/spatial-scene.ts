@@ -78,11 +78,7 @@ export function drawSpatialBody(ctx: CanvasRenderingContext2D, world: WorldState
           ctx.beginPath(); ctx.moveTo(rect.x + 4, row); ctx.lineTo(rect.x + rect.width - 4, row); ctx.stroke();
         }
       }
-      if (entity.properties.kind === "box") {
-        ctx.beginPath(); ctx.moveTo(rect.x + 7, rect.y + 9); ctx.lineTo(rect.x + rect.width - 7, rect.y + rect.height - 7);
-        ctx.moveTo(rect.x + rect.width - 7, rect.y + 9); ctx.lineTo(rect.x + 7, rect.y + rect.height - 7); ctx.stroke();
-      }
-      if (entity.properties.kind === "door" || entity.properties.kind === "gate") {
+      if (entity.properties.kind === "door") {
         ctx.strokeStyle = "#c2aa76"; ctx.lineWidth = 4; ctx.strokeRect(rect.x + 4, rect.y + 3, rect.width - 8, rect.height - 4);
         ctx.fillStyle = "#efcb84"; ctx.beginPath(); ctx.arc(rect.x + rect.width * .77, rect.y + rect.height * .6, 4, 0, Math.PI * 2); ctx.fill();
       }
@@ -126,7 +122,7 @@ export function drawSpatialBody(ctx: CanvasRenderingContext2D, world: WorldState
         ctx.beginPath(); ctx.moveTo(x, rect.y + rect.height - 23);
         ctx.bezierCurveTo(x - 9, rect.y + rect.height * .6, x + 10, rect.y + rect.height * .32, x, rect.y + 4); ctx.stroke();
       }
-    } else if (body.kind === "crush" && ["blades", "wing", "fan"].includes(String(entity.properties.kind))) {
+    } else if (body.kind === "crush" && entity.properties.kind === "blades") {
       ctx.save(); ctx.translate(rect.center.x, rect.y + rect.height / 2);
       ctx.rotate(world.tick * .7); ctx.fillStyle = "#9ca0ad";
       for (let i = 0; i < 4; i++) {
