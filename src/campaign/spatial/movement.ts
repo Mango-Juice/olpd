@@ -10,6 +10,8 @@ export const JUMP_RANGE = 2.6;
 export const JUMP_HEIGHT = 1.2;
 /** Distance between two collision checks along a path. */
 export const SAMPLE = 0.04;
+/** How long the drop below a missed landing takes, as a share of the jump before it. */
+const DROP_TIME = 0.1;
 
 type Point = SpatialMotion['points'][number];
 type Path = { points: Point[]; hit?: Hit; reached: boolean };
@@ -160,9 +162,10 @@ export function jumpArc(world: WorldState, scene: SpatialSceneDefinition, actor:
   }
   if (landing === null) {
     const fallY = start.y + (inverted ? 0.5 : -0.5);
-    points.push({ x: landingX, y: fallY, z: landingZ, t: 1.1 });
+    const arcAndDrop = points.map((point) => ({ ...point, t: point.t / (1 + DROP_TIME) }));
+    arcAndDrop.push({ x: landingX, y: fallY, z: landingZ, t: 1 });
     setActor(world, actor, landingX, fallY, landingZ);
-    return { points, hit: { kind: 'fall', x: landingX, y: start.y, z: landingZ }, reached: false };
+    return { points: arcAndDrop, hit: { kind: 'fall', x: landingX, y: start.y, z: landingZ }, reached: false };
   }
   setActor(world, actor, landingX, landing, landingZ);
   return { points, reached: true };

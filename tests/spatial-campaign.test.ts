@@ -5,6 +5,7 @@ import { runSceneProgram } from '../scripts/lib/run-campaign-probe';
 import { parseStageRun } from '../src/campaign/run-validation';
 import { createCampaignRun, createStageRun, writeStageProgram, departStage, advanceStage, acknowledgePresentation, retryStage, abandonStage, type StageRun } from '../src/campaign/run';
 import { stageDynamics } from '../src/campaign/level';
+import type { PhysicalAction } from '../src/campaign/types';
 
 /** Reads the run back from storage, as a reload at this step would. */
 function reload(run: StageRun): StageRun {
@@ -15,6 +16,15 @@ function reload(run: StageRun): StageRun {
 function settle(run: StageRun, stage: typeof SPATIAL_STAGES[number], afterStep = (next: StageRun) => next): StageRun {
   for(let i=0;i<512 && ['running','waiting'].includes(run.phase);i++) run=afterStep(advanceStage(acknowledgePresentation(run),stageDynamics(stage)));
   return acknowledgePresentation(run);
+}
+function playNote(sceneId: string, actions: PhysicalAction[], afterStep = reload): StageRun {
+  const stage = SPATIAL_STAGES.find((item) => item.segments.some((scene) => scene.id === sceneId))!;
+  const scene = stage.segments.find((item) => item.id === sceneId)!;
+  const run = writeStageProgram(createStageRun(`note-${sceneId}`, scene.enter(null), stage.contentRevision), {
+    version: 2, id: 'note', text: 'note', model: 'fixture', scope: { stageId: stage.id }, guard: false,
+    body: actions.length === 1 ? actions[0] : { kind: 'sequence', children: actions },
+  });
+  return settle(departStage(run), stage, afterStep);
 }
 describe('spatial campaign integration (explicit fixtures, no AI)', () => {
   it('defines 54 real scenes under one spatial lifecycle', () => {
@@ -71,4 +81,13 @@ describe('spatial campaign integration (explicit fixtures, no AI)', () => {
       expect(parseStageRun(JSON.parse(JSON.stringify(run)))).not.toBeNull();
     });
   }
+
+  it('saves a jump that misses its landing as a death, and the chapter goes on', () => {
+    const run = playNote('04-v2-2', [{ kind: 'action', actor: 'hero', verb: 'jump', target: '04-v2-2-exit' }]);
+    expect(run.phase).toBe('failed');
+    expect(run.notebook.deaths).toBe(1);
+    expect(run.events.at(-1)?.motion?.kind).toBe('fall');
+    expect(run.events.at(-1)?.motion?.points.at(-1)?.t).toBe(1);
+    expect(reload(retryStage(run)).phase).toBe('bookmark');
+  });
 });
