@@ -5,7 +5,7 @@ import { makeEntity, makeWorld, type CampaignStageDefinition } from "../src/camp
 import { FLAT_SCENE, executeSimple, stillWorld } from "./fixtures/simple-stage";
 import { createStageRun } from "../src/campaign/run";
 import type { InstructionProgram } from "../src/campaign/types";
-import { CampaignPlay } from "../src/components/CampaignPlay";
+import { CampaignPlay } from "../src/campaign-play/CampaignPlay";
 
 const world = makeWorld(2, "02-v2-1", [
   makeEntity("crate", "나무 상자", "02-v2-1", 2),
