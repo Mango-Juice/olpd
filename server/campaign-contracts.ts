@@ -13,8 +13,9 @@ interface CampaignInterpretRequest {
 
 export interface CampaignInterpretResult {
   program: InstructionProgram;
-  /** Always empty: the provider supplies no calibrated probability or source spans. */
+  /** Always null: the provider supplies no calibrated probability. */
   confidence: number | null;
+  /** Always empty: the provider does not say which words it used. */
   sourceSpans: { actions: never[]; condition: null };
   needsConfirmation: boolean;
 }

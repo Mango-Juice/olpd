@@ -363,7 +363,7 @@ const drawWing: Shape = (ctx, entity) => {
   drawStateRing(ctx, entity.properties.folded);
 };
 
-/** Kinds without an entry are always drawn as a body by `drawSpatialBody`. */
+/** Kinds without an entry are drawn as a body by `drawSpatialBody`, except `gap`, which only shows its label. */
 export const SHAPES: Record<string, Shape | undefined> = {
   alcove: drawPath, bank: drawPath, heat: drawPath, "heated-path": drawPath, meeting: drawPath,
   passage: drawPath, path: drawPath, platform: drawPath, stage: drawPath,

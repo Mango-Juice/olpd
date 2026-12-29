@@ -62,7 +62,10 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
   const musicPlaying = started && state.phase !== "cleared" && !paused && !popup && !hidden && !conflict;
   useStageMusic(MEMORY_DUNGEON_STAGE_ID, musicPlaying, state.room >= roomsForRun(state).length - 1 ? "climax" : "main");
 
-  /** Runs one player action at a time; a second click while it is being saved does nothing. */
+  /**
+   * Runs one button action at a time; a second click while it is being saved does nothing.
+   * Starting the game and submitting a line do not pass through here.
+   */
   const exclusively = async (action: () => Promise<boolean | void>) => {
     if (busy.current || conflictRef.current) return false;
     busy.current = true;
@@ -99,7 +102,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
     if (conflict) cancelCommand();
   }, [cancelCommand, conflict]);
 
-  const discardDraft = () => {
+  const cancelInterpretation = () => {
     command.cancel();
     command.clearError();
   };
@@ -127,7 +130,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
     if (command.pending) return;
     unlockAudio();
     if (await depart()) {
-      discardDraft();
+      cancelInterpretation();
       setDraft("");
     }
   });
@@ -150,7 +153,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
 
   const startOver = () => exclusively(async () => {
     if (!(await commit({ ...newChapterRun(), revision: stateRef.current.revision + 1 }))) return;
-    discardDraft();
+    cancelInterpretation();
     setDraft("");
     setNotice("");
     playback.leave();
@@ -184,7 +187,7 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
             <button
               className="subtle"
               onClick={() => {
-                discardDraft();
+                cancelInterpretation();
                 bridge.onRoadmap();
               }}
             >

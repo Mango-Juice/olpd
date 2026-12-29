@@ -96,7 +96,7 @@ export interface InstructionProgram {
   /** Literal IDs from the interpretation scene that may rebind by public meaning. */
   bindings?: Record<EntityId, EntityBinding>;
   condition?: Predicate;
-  /** Explicit guard rules may interrupt lower priority programs at atomic boundaries. */
+  /** Kept so older saves still parse. It does not affect which line runs. */
   guard: boolean;
   body: ProgramNode;
 }
