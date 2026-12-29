@@ -2,29 +2,13 @@ import { expect, it } from "vitest";
 import { campaignAuthority } from "../src/campaign/authority";
 import { createCampaignState } from "../src/campaign/progress";
 import { CampaignRepository } from "../src/campaign/repository";
-import type {
-  CampaignDocumentStore,
-  CampaignDocumentMutation,
-  CampaignRepositoryResult,
-  CampaignRecoveryRecord,
-} from "../src/campaign/repository-contract";
+import type { CampaignRecoveryRecord } from "../src/campaign/repository-contract";
 import { createStageRun } from "../src/campaign/run";
 import { parseStageRun } from "../src/campaign/run-validation";
 import type { WorldEvent } from "../src/campaign/types";
 import { SIMPLE_SEGMENT, SIMPLE_STAGE } from "./fixtures/simple-stage";
 import { assertOk } from "./fixtures/assert-ok";
-
-class MemoryDocumentStore implements CampaignDocumentStore {
-  current: unknown = null;
-  async read(): Promise<CampaignRepositoryResult<unknown | null>> {
-    return { ok: true, value: structuredClone(this.current) };
-  }
-  async mutate<Result>(transform: (current: unknown | null) => CampaignRepositoryResult<CampaignDocumentMutation<Result>>): Promise<CampaignRepositoryResult<Result>> {
-    const result = transform(structuredClone(this.current));
-    if (result.ok) this.current = structuredClone(result.value.document);
-    return result.ok ? { ok: true, value: result.value.result } : result;
-  }
-}
+import { MemoryDocumentStore } from "./fixtures/memory-document-store";
 
 const stage = { ...SIMPLE_STAGE, contentRevision: "spatial-v1" as const };
 const authority = campaignAuthority((id) => id === 2 ? stage : null);

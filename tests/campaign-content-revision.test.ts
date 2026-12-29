@@ -2,25 +2,8 @@ import { describe, expect, it } from "vitest";
 import { campaignAuthority, type CampaignStoredRun } from "../src/campaign/authority";
 import { createCampaignState } from "../src/campaign/progress";
 import { CampaignRepository } from "../src/campaign/repository";
-import type {
-  CampaignDocumentMutation,
-  CampaignDocumentStore,
-  CampaignRepositoryResult,
-} from "../src/campaign/repository-contract";
 import { assertOk } from "./fixtures/assert-ok";
-
-class MemoryDocumentStore implements CampaignDocumentStore {
-  current: unknown | null = null;
-  async read(): Promise<CampaignRepositoryResult<unknown | null>> {
-    return { ok: true, value: structuredClone(this.current) };
-  }
-  async mutate<Result>(transform: (current: unknown | null) => CampaignRepositoryResult<CampaignDocumentMutation<Result>>): Promise<CampaignRepositoryResult<Result>> {
-    const result = transform(structuredClone(this.current));
-    if (!result.ok) return result;
-    this.current = structuredClone(result.value.document);
-    return { ok: true, value: structuredClone(result.value.result) };
-  }
-}
+import { MemoryDocumentStore } from "./fixtures/memory-document-store";
 
 const oldRun = (id: string, phase: "bookmark" | "cleared") => ({
   version: 2,

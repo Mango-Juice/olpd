@@ -1,11 +1,10 @@
-import { createServer, type RequestListener } from "node:http";
-import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CampaignInterpretResult } from "../server/campaign-contracts.ts";
 import { handleCampaignInterpret, isLoopbackAddress } from "../server/campaign-http.ts";
 import { campaignContext } from "../server/campaign-service.ts";
 import { resetRateLimitsForTests } from "../server/rate-limit.ts";
 import { resolveStage } from "../src/campaign/registry.ts";
+import { withServer } from "./fixtures/http-server.ts";
 import { SIMPLE_STAGE } from "./fixtures/simple-stage.ts";
 import type { WorldState } from "../src/campaign/types.ts";
 
@@ -50,23 +49,6 @@ afterEach(() => {
   else process.env.AI_ENABLED = previousAIEnabled;
 });
 
-async function withHandler(
-  handler: RequestListener,
-  run: (url: string) => Promise<void>,
-): Promise<void> {
-  const server = createServer(handler);
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const { port } = server.address() as AddressInfo;
-  try {
-    await run(`http://127.0.0.1:${port}`);
-  } finally {
-    await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-  }
-}
-
 describe("campaign dev QA boundary", () => {
   it("accepts implemented stage 7 through the regular production resolver", () => {
     expect(campaignContext(qaRequest()).world.stageId).toBe(7);
@@ -85,7 +67,7 @@ describe("campaign dev QA boundary", () => {
 
   it("passes the injected resolver through the HTTP handler without calling a real provider", async () => {
     const interpret = vi.fn(async (_text: string, _world: WorldState) => interpreted);
-    await withHandler((req, res) => {
+    await withServer((req, res) => {
       void handleCampaignInterpret(req, res, {
         resolveStage: resolveQaStage,
         interpret,
@@ -106,7 +88,7 @@ describe("campaign dev QA boundary", () => {
 
   it("keeps the regular HTTP handler on the production stage resolver", async () => {
     const interpret = vi.fn(async (_text: string, _world: WorldState) => interpreted);
-    await withHandler((req, res) => {
+    await withServer((req, res) => {
       void handleCampaignInterpret(req, res, { interpret });
     }, async (url) => {
       const response = await fetch(url, {

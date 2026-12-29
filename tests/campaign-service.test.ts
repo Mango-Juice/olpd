@@ -1,5 +1,4 @@
-import { createServer, request as httpRequest } from "node:http";
-import type { AddressInfo } from "node:net";
+import { request as httpRequest } from "node:http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CampaignInterpretResult } from "../server/campaign-contracts.ts";
 import { handleCampaignInterpret } from "../server/campaign-http.ts";
@@ -11,6 +10,7 @@ import {
 import { resetRateLimitsForTests } from "../server/rate-limit.ts";
 import { resolveStage } from "../src/campaign/registry.ts";
 import type { WorldState } from "../src/campaign/types.ts";
+import { withServer } from "./fixtures/http-server.ts";
 
 process.env.AI_STRUCTURED_LOGS = "false";
 const RAIN_STAGE = resolveStage(2)!;
@@ -215,24 +215,11 @@ describe("campaign service request boundary", () => {
   });
 });
 
-async function withCampaignServer<T>(
-  run: (base: string) => Promise<T>,
-): Promise<T> {
-  const server = createServer((req, res) => {
-    void handleCampaignInterpret(req, res);
-  });
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve());
-  });
-  const { port } = server.address() as AddressInfo;
-  try {
-    return await run(`http://127.0.0.1:${port}/api/campaign-interpret`);
-  } finally {
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
-    );
-  }
+function withCampaignServer(run: (url: string) => Promise<void>): Promise<void> {
+  return withServer(
+    (req, res) => void handleCampaignInterpret(req, res),
+    (url) => run(`${url}/api/campaign-interpret`),
+  );
 }
 
 function oversizedContentLength(url: string): Promise<{

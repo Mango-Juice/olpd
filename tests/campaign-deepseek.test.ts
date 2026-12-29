@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createServer, request } from "node:http";
-import type { AddressInfo } from "node:net";
+import { request } from "node:http";
 import { handleCampaignInterpret } from "../server/campaign-http";
 import { DEEPSEEK_CAMPAIGN_TIMEOUT_MS, interpretCampaignWithDeepSeek } from "../server/campaign-deepseek";
 import { interpretCampaign } from "../server/campaign-service";
+import { withServer } from "./fixtures/http-server";
 import { SIMPLE_SEGMENT, SIMPLE_STAGE } from "./fixtures/simple-stage";
 import { SPATIAL_EARLY_STAGES } from "../src/campaign/spatial/early";
 import { resetRateLimitsForTests } from "../server/rate-limit";
@@ -220,17 +220,17 @@ describe("DeepSeek campaign boundary", () => {
       started();
       init?.signal?.addEventListener("abort", () => { aborted(); reject(new Error("cancelled")); }, { once: true });
     })));
-    const server = createServer((req, res) => { void handleCampaignInterpret(req, res, { resolveStage: (id) => id === 2 ? SIMPLE_STAGE : null }); });
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const world = SIMPLE_SEGMENT.enter(null);
     const body = JSON.stringify({ text: "상자에 올라", stageId: 2, runId: "disconnect", revision: 0, attempt: world.attempt, world });
-    const client = request({ hostname: "127.0.0.1", port: (server.address() as AddressInfo).port, method: "POST", headers: { "content-type": "application/json", "content-length": Buffer.byteLength(body) } });
-    client.on("error", () => {});
-    try {
-      client.end(body); await start; client.destroy(); await abort;
-    } finally {
-      client.destroy(); server.closeAllConnections();
-      await new Promise<void>((resolve) => server.close(() => resolve()));
-    }
+    await withServer((req, res) => {
+      void handleCampaignInterpret(req, res, { resolveStage: (id) => id === 2 ? SIMPLE_STAGE : null });
+    }, async (url) => {
+      const client = request(url, { method: "POST", headers: { "content-type": "application/json", "content-length": Buffer.byteLength(body) } });
+      client.on("error", () => {});
+      client.end(body);
+      await start;
+      client.destroy();
+      await abort;
+    });
   });
 });

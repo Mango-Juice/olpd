@@ -5,11 +5,6 @@ import {
   type CampaignStoredRun,
 } from "../src/campaign/authority";
 import { CampaignRepository } from "../src/campaign/repository";
-import type {
-  CampaignDocumentMutation,
-  CampaignDocumentStore,
-  CampaignRepositoryResult,
-} from "../src/campaign/repository-contract";
 import type { RunCompletionAuthority } from "../src/campaign/progress";
 import { createCampaignState } from "../src/campaign/progress";
 import type { StageId } from "../src/campaign/types";
@@ -23,6 +18,7 @@ import {
 } from "../src/game/storage";
 import type { Interpretation, SaveData } from "../src/game/types";
 import { assertOk } from "./fixtures/assert-ok";
+import { MemoryDocumentStore } from "./fixtures/memory-document-store";
 
 interface TestRun {
   id: string;
@@ -75,41 +71,6 @@ const forwardInterpretation: Interpretation = {
   model: "fixture",
   rulesVersion: "1",
 };
-
-function storeFailure(
-  code: "read" | "write",
-  message: string,
-): CampaignRepositoryResult<never> {
-  return { ok: false, error: { code, message } };
-}
-
-class MemoryDocumentStore implements CampaignDocumentStore {
-  current: unknown | null = null;
-  failNextWrite = false;
-
-  async read(): Promise<CampaignRepositoryResult<unknown | null>> {
-    return {
-      ok: true,
-      value: this.current === null ? null : structuredClone(this.current),
-    };
-  }
-
-  async mutate<Result>(
-    transform: (
-      current: unknown | null,
-    ) => CampaignRepositoryResult<CampaignDocumentMutation<Result>>,
-  ): Promise<CampaignRepositoryResult<Result>> {
-    const before = this.current === null ? null : structuredClone(this.current);
-    const mutation = transform(before);
-    if (!mutation.ok) return mutation;
-    if (this.failNextWrite) {
-      this.failNextWrite = false;
-      return storeFailure("write", "injected write failure");
-    }
-    this.current = structuredClone(mutation.value.document);
-    return { ok: true, value: mutation.value.result };
-  }
-}
 
 class MemoryStorage implements StorageLike {
   values = new Map<string, string>();
