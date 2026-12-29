@@ -74,15 +74,13 @@ try {
       name: /한 줄 더 쓰지 않고 다시 출발|입구에서 다시 출발/,
     })
     .click();
+  // Only the ceiling line is left, so nothing applies at the entrance and the hero waits there.
   await expect(
-    page.getByRole("button", {
-      name: /한 줄 더 쓰지 않고 다시 출발|입구에서 다시 출발/,
-    }),
+    page.getByRole("button", { name: "부활하고 · +1데스" }),
   ).toBeVisible({ timeout: 20000 });
   const after = await state();
-  expect(after.lastEvent.observation).toBe("pit");
-  expect(after.lastEvent.outcome).toBe("death");
-  expect(after.deaths).toBe(4);
+  expect(after.phase).toBe("blocked");
+  expect(after.deaths).toBe(initial.deaths);
   expect(after.penaltyDeaths).toBe(3);
   await page.screenshot({
     path: `artifacts/${label}-mobile-deletion.png`,
@@ -115,7 +113,7 @@ try {
     "two erasers then +3 atomic penalty",
     "penalty does not grant new writing chance",
     "penalty survives refresh once",
-    "deleting jump rules changes earlier pit outcome",
+    "deleting the advance rule leaves the hero waiting at the entrance",
     "mute/reduced-motion persistence",
     "mobile clear restore and actual clipboard share",
   ];
