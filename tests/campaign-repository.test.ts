@@ -4,12 +4,12 @@ import {
   campaignAuthority,
   type CampaignStoredRun,
 } from "../src/campaign/authority";
-import {
-  CampaignRepository,
-  type CampaignDocumentMutation,
-  type CampaignDocumentStore,
-  type CampaignRepositoryResult,
-} from "../src/campaign/repository";
+import { CampaignRepository } from "../src/campaign/repository";
+import type {
+  CampaignDocumentMutation,
+  CampaignDocumentStore,
+  CampaignRepositoryResult,
+} from "../src/campaign/repository-contract";
 import type { RunCompletionAuthority } from "../src/campaign/progress";
 import { createCampaignState } from "../src/campaign/progress";
 import type { StageId } from "../src/campaign/types";

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { campaignAuthority, type CampaignStoredRun } from "../src/campaign/authority";
 import { createCampaignState } from "../src/campaign/progress";
-import {
-  CampaignRepository,
-  type CampaignDocumentMutation,
-  type CampaignDocumentStore,
-  type CampaignRepositoryResult,
-} from "../src/campaign/repository";
+import { CampaignRepository } from "../src/campaign/repository";
+import type {
+  CampaignDocumentMutation,
+  CampaignDocumentStore,
+  CampaignRepositoryResult,
+} from "../src/campaign/repository-contract";
 
 class MemoryDocumentStore implements CampaignDocumentStore {
   current: unknown | null = null;

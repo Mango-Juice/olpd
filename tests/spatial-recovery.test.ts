@@ -1,7 +1,13 @@
 import { expect, it } from "vitest";
 import { campaignAuthority } from "../src/campaign/authority";
 import { createCampaignState } from "../src/campaign/progress";
-import { CampaignRepository, type CampaignDocumentStore, type CampaignDocumentMutation, type CampaignRepositoryResult, type CampaignRecoveryRecord } from "../src/campaign/repository";
+import { CampaignRepository } from "../src/campaign/repository";
+import type {
+  CampaignDocumentStore,
+  CampaignDocumentMutation,
+  CampaignRepositoryResult,
+  CampaignRecoveryRecord,
+} from "../src/campaign/repository-contract";
 import { createStageRun } from "../src/campaign/run";
 import { parseStageRun } from "../src/campaign/run-validation";
 import type { WorldEvent } from "../src/campaign/types";
