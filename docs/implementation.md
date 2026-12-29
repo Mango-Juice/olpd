@@ -6,13 +6,17 @@
 | --- | --- |
 | 1장 판정과 저장 | `src/game/core.ts`, `src/game/storage.ts` |
 | 메모 누적, 작성권, 삭제 비용 | `src/game/memory.ts` |
+| 1장 화면, 후속 장 화면 | `src/chapter-one/`, `src/campaign-play/` |
+| 공용 메모장, 입력, 대사, 기록 화면 | `src/components/` |
 | 2~10장의 생애, 우선순위, 재생 경계 | `src/campaign/run.ts`, `src/campaign/scheduler.ts` |
-| 보행, 접촉, 지지, 장치 주기, 목표 판정 | `src/campaign/spatial/engine.ts` |
-| 장별 배치와 연결 | `src/campaign/spatial/{early,middle,late}.ts` |
+| 후속 장의 배치와 연결 | `src/campaign/spatial/{early,middle,late}.ts` |
+| 후속 장의 행동 판정 | `src/campaign/spatial/actions.ts`에서 이동은 `travel.ts`, 물체 조작은 `handling.ts` |
+| 후속 장의 바닥과 충돌, 장치 주기와 접촉 | `src/campaign/spatial/{collision,movement}.ts`, `src/campaign/spatial/{dynamics,mechanisms}.ts` |
 | 행동 프로그램 검증과 대상 결합 | `src/campaign/validation.ts`, `src/campaign/bindings.ts` |
 | 진행과 활성 실행 저장 | `src/campaign/repository.ts`, `src/campaign/progress.ts` |
+| 저장 문서 형식, 이전 버전 변환 | `src/campaign/campaign-document.ts`, `src/campaign/campaign-migration.ts` |
 | 장면 그리기와 재생 시각 | `src/render/`, `src/components/useCanvasPlayback.ts` |
-| 해석 API와 제공자 호출 | `server/`, `api/` |
+| 해석 API와 제공자 호출 | `api/`, `server/` |
 
 장 데이터에는 정답 문장이나 장면 ID에 따른 실행 분기를 두지 않는다. 1장과 후속 장은 판정 코어만 다르고 메모장, 입력, 재생, 점수, 기록 화면을 함께 쓴다. 자동 진행은 재생 완료 콜백으로만 다음 판단을 요청한다.
 

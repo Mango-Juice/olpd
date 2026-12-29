@@ -34,7 +34,7 @@
 
 ## 구현·저장 경계
 
-- React·TypeScript·Vite·Canvas 2D와 Node.js API를 사용한다. `src/game/`는 1장 코어, `src/campaign/spatial/`은 후속 장 실행기, `src/components/`는 공용 UI, `src/render/`는 재생, `server/`·`api/`는 서버 경계다.
+- React·TypeScript·Vite·Canvas 2D와 Node.js API를 사용한다. `src/game/`는 1장 코어, `src/campaign/spatial/`은 후속 장 실행기, `src/chapter-one/`과 `src/campaign-play/`는 각각 1장과 후속 장의 화면, `src/components/`는 공용 UI, `src/render/`는 재생, `server/`·`api/`는 서버 경계다.
 - AI는 메모의 행동과 조건만 해석한다. 코어가 물리·성공·비용을 확정하고 저장한 뒤 Canvas가 재생한다. 프레임 속도가 판정에 영향을 주지 않게 한다.
 - 프롤로그·1장은 Jev, 이후 장은 DeepSeek를 사용한다. 캠페인은 기본 추론 비활성화, 요청당 한 번, 최대 8초다. 자동 재호출이나 대체 해석을 넣지 않는다.
 - 현재 메모·진행·행동은 자동 저장하고, 완료 후에는 완료·해금·최고 기록·마지막 완료 참조와 시각만 남긴다. 완료 회차의 전체 기록은 누적하지 않는다. 다중 창 충돌은 정지하고 알린다.
