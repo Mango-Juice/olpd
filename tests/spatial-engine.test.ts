@@ -161,6 +161,16 @@ describe('shared spatial engine', () => {
     expect(board.world.actors.hero.location.x).toBe(1.5);
   });
 
+  it('replays a ladder climb from where the actor stood before the last stride', () => {
+    const ladder = makeEntity('ladder', 'ladder', '02-test', 2.5);
+    const shelf = makeEntity('shelf', 'shelf', '02-test', 2.8, { location: { region: '02-test', x: 2.8, y: 2 } });
+    const definition = chapter(scene({ entities: [ladder, shelf], hero: { location: { region: '02-test', x: 1.5, y: 0 } },
+      interactions: [{ kind: 'ladder', entity: 'ladder', destination: 'shelf' }] }));
+    const climb = executeSpatialAction(worldOf(definition.scenes[0]), act('climb', 'ladder'), definition);
+    expect(climb.outcome).toBe('done');
+    expect(climb.motion?.points).toEqual([{ x: 1.5, y: 0, t: 0 }, { x: 2.8, y: 2, t: 1 }]);
+  });
+
   it('releases a fixed handle when a ridden transport carries its holder away', () => {
     const handle = makeEntity('handle', 'handle', '02-test', 1.5);
     const platform = makeEntity('platform', 'platform', '02-test', 1.5);

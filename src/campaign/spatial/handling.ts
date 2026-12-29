@@ -10,8 +10,11 @@ import type { SpatialInteraction, SpatialMotion } from './types';
 
 type Place = { x: number; y: number; z?: number };
 type EntryOf<Kind extends SpatialInteraction['kind']> = Extract<SpatialInteraction, { kind: Kind }>;
-/** An attempt whose actor is within reach of the target. `trace` replays the actor standing there. */
-type Contact = Attempt & { trace: SpatialMotion };
+/**
+ * An attempt whose actor is within reach of the target. `trace` replays the actor standing there;
+ * `start` is where the actor stood before the last stride that brought it into reach.
+ */
+type Contact = Attempt & { trace: SpatialMotion; start: Place };
 
 /** Height difference a hand can bridge. */
 const HAND_HEIGHT = 1.3;
@@ -51,6 +54,7 @@ function approach({ world, scene, actor }: Attempt, entity: Entity): ActionResul
 /** Handles every action that needs a hand on the target. */
 export function handleTarget(attempt: Attempt): ActionResult {
   const { world, scene, actor, target, action } = attempt;
+  const start = actor.location;
   const carried = actor.carrying.includes(target.id);
   if (carried && action.verb === 'place' && action.destination) {
     const destination = world.entities[action.destination];
@@ -62,7 +66,7 @@ export function handleTarget(attempt: Attempt): ActionResult {
     const approaching = approach(attempt, target);
     if (approaching) return approaching;
   }
-  const contact = { ...attempt, trace: motionInPlace(actor, 'interact', target.id) };
+  const contact = { ...attempt, start, trace: motionInPlace(actor, 'interact', target.id) };
   const entry = scene.interactions?.find((item) => item.entity === target.id);
   switch (action.verb) {
     case 'take': return take(contact, entry);
@@ -294,15 +298,14 @@ function operateHandle(contact: Contact): ActionResult | null {
 
 /** A ladder is an authored vertical connector; horizontal reach remains bounded. */
 function climbLadder(contact: Contact, entry: EntryOf<'ladder'>): ActionResult {
-  const { world, scene, actor, target } = contact;
+  const { world, scene, actor, target, start } = contact;
   if (entry.freeHands && (actor.holding || itemsInHand(contact).length)) return blocked(contact, '손을 비워야 오를 수 있어요.');
   const top = world.entities[entry.destination]?.location;
   if (!top) return blocked(contact, '사다리가 닿는 곳이 없어요.');
   if (Math.abs(top.x - actor.location.x) > 1.1) return blocked(contact, '사다리 끝이 손이 닿는 곳에 없어요.');
   if (heldReachHit(world, scene, actor, top.x, top.y, depthOf(top))) return blocked(contact, HELD_TOO_FAR, 'out-of-reach');
-  const from = { x: actor.location.x, y: actor.location.y, t: 0 };
   setActor(world, actor, top.x, top.y, depthOf(top));
-  return finish(contact, '사다리를 올라갔어요.', motion(actor, 'interact', [from, { x: top.x, y: top.y, t: 1 }], target.id));
+  return finish(contact, '사다리를 올라갔어요.', motion(actor, 'interact', [{ x: start.x, y: start.y, t: 0 }, { x: top.x, y: top.y, t: 1 }], target.id));
 }
 
 function operateTransport(contact: Contact): ActionResult | null {
