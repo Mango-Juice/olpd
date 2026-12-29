@@ -8,6 +8,16 @@
 - Vercel 프로젝트 `olpd`가 저장소와 연동되어 `main`은 운영, 다른 브랜치는 Preview로 배포한다. CI와 배포는 서로 기다리지 않는다.
 - `.vercelignore`는 문서, 검사, 로컬 자료를 업로드에서 뺀다. `public/`과 `VITE_` 환경변수는 공개되므로 비밀값을 두지 않는다.
 
+- 운영을 이전 배포로 되돌린 뒤에는 `olpd.vercel.app` 별칭이 그 배포를 가리키는지 확인하고, 아니면 직접 연결한다.
+
+| 환경변수 | 쓰임 |
+| --- | --- |
+| `TYPESAFE_API_KEY` | 프롤로그와 1장의 Jev 키 |
+| `DEEPSEEK_API_KEY` | 2장부터의 DeepSeek 키 |
+| `CAMPAIGN_DEEPSEEK_THINKING` | 선택. 비우면 `disabled`, 비교할 때만 `low` |
+| `AI_ENABLED` | 선택. `false`면 제공자 호출을 멈춤 |
+| `AI_STRUCTURED_LOGS` | 선택. `false`면 요청 로그를 끔 |
+
 ## 검색과 공유
 
 - 색인하는 주소는 `/`와 `/guide/`뿐이다. 장 선택은 같은 페이지의 로컬 상태이므로 사이트맵에 넣지 않는다. `/api/` 응답은 noindex다.

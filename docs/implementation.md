@@ -20,7 +20,12 @@
 
 장 데이터에는 정답 문장이나 장면 ID에 따른 실행 분기를 두지 않는다. 1장과 후속 장은 판정 코어만 다르고 메모장, 입력, 재생, 점수, 기록 화면을 함께 쓴다. 자동 진행은 재생 완료 콜백으로만 다음 판단을 요청한다.
 
-여러 장면에서 쓰는 수칙은 장면 ID 대신 공개 종류(`publicKind`)에 묶는다. 보이는 대상이 하나면 결합하고, 없으면 건너뛰고, 둘 이상이면 임의로 고르지 않는다. 숨은 연결이나 내부 `kind`를 공개 종류로 복사하지 않는다.
+여러 장면에서 쓰는 수칙은 장면 ID 대신 공개 종류(`publicKind`)에 묶는다. 보이는 대상이 하나면 결합하고, 없으면 건너뛰고, 둘 이상이면 임의로 고르지 않는다. 장면 선언에 `publicKind`가 없으면 `kind`가 그대로 공개되어 AI에 전달된다. 그래서 `kind`에 숨은 연결이나 풀이를 짐작하게 하는 말을 쓰지 않고, 필요하면 `publicKind`를 따로 적는다.
+
+## 고칠 때 깨지기 쉬운 곳
+
+- 서버가 읽는 파일은 상대 경로 import에 `.js` 확장자를 붙인다. 빠뜨려도 빌드는 통과하지만 배포한 API가 시작하지 못한다. `tests/server-imports.test.ts`가 확인한다.
+- 제출 버튼의 `pointerdown`에는 `preventDefault`를 쓰지 않는다. WebKit에서 제출이 사라진다. 포커스 이동은 `mousedown`에서만 막고, 고친 뒤에는 `BROWSER=webkit npm run test:errors`로 본다.
 
 ## 저장
 
@@ -34,4 +39,15 @@
 
 - `npm test`는 54개 장면의 해석 예시를 실제 실행기에 넣고, 저장 이전, API 경계, 그리기 규칙을 확인한다.
 - `npm run test:*` 브라우저 검사는 고정 응답으로 입력, 재생, 저장, 배치를 확인한다.
-- 둘 다 실제 AI의 해석 정확도나 사람이 느끼는 난이도를 보여 주지 않는다. 실제 AI는 유료인 `eval:*`, `test:priority:live`, `test:guards`로만 표본 확인하며, 그 결과를 전체 정확도로 옮겨 말하지 않는다.
+
+브라우저 검사는 처음 한 번 `npx playwright install chromium webkit`을 실행하고, 다른 터미널에 개발 서버를 켠 뒤 돌린다.
+
+| 명령 | 보는 것 |
+| --- | --- |
+| `test:browser` | 1장 화면과 후속 장의 공용 화면 |
+| `test:ui`, `test:notebook`, `test:composer`, `test:drag` | 화면 크기, 메모장, 해석 중 입력창 배치, 메모 순서 바꾸기 |
+| `test:errors`, `test:priority`, `test:hints`, `test:stagnation` | 해석 오류, 수칙 순서, 접촉 힌트, 진전 없는 반복의 정지 |
+| `test:campaign:scenes`, `test:canvas`, `test:roadmap` | 후속 장 장면의 크기, 멈춘 동안의 그리기, 장 선택 |
+| `test:campaign:storage`, `test:campaign:recovery`, `test:retired-tail` | IndexedDB 저장과 이전, 옛 활성 실행 보존, 없앤 1장 구간의 저장 |
+
+두 검사 모두 실제 AI의 해석 정확도나 사람이 느끼는 난이도를 보여 주지 않는다. 실제 AI는 유료인 `eval:*`, `test:priority:live`, `test:guards`로만 표본 확인하며, 그 결과를 전체 정확도로 옮겨 말하지 않는다.
