@@ -1,12 +1,11 @@
 import { expect, it } from "vitest";
 import { campaignAuthority } from "../src/campaign/authority";
-import type { CampaignStageDefinition } from "../src/campaign/level";
 import { createCampaignState } from "../src/campaign/progress";
 import { CampaignRepository, type CampaignDocumentStore, type CampaignDocumentMutation, type CampaignRepositoryResult, type CampaignRecoveryRecord } from "../src/campaign/repository";
 import { createStageRun } from "../src/campaign/run";
 import { parseStageRun } from "../src/campaign/run-validation";
 import type { WorldEvent } from "../src/campaign/types";
-import { RAIN_INTRO, RAIN_PRACTICE } from "./fixtures/campaign-worlds/rain";
+import { SIMPLE_SEGMENT, SIMPLE_STAGE } from "./fixtures/simple-stage";
 
 class MemoryDocumentStore implements CampaignDocumentStore {
   current: unknown = null;
@@ -20,18 +19,11 @@ class MemoryDocumentStore implements CampaignDocumentStore {
   }
 }
 
-const stage: CampaignStageDefinition = {
-  id: 2,
-  title: "spatial fixture",
-  contentRevision: "spatial-v1",
-  practice: RAIN_PRACTICE,
-  segments: Array.from({ length: 5 }, (_, index) => ({ ...RAIN_INTRO, id: `02-${index + 1}` })),
-  story: { afterSegment: "02-1", object: "fixture", text: "" },
-};
+const stage = { ...SIMPLE_STAGE, contentRevision: "spatial-v1" as const };
 const authority = campaignAuthority((id) => id === 2 ? stage : null);
 const reference = { stageId: 2 as const, runId: "old-two" };
 function oldActivePayload() {
-  return { kind: "world" as const, run: createStageRun(reference.runId, RAIN_INTRO.enter(null)) };
+  return { kind: "world" as const, run: createStageRun(reference.runId, SIMPLE_SEGMENT.enter(null)) };
 }
 function v3Root(payload = oldActivePayload()) {
   const state = createCampaignState("old-writer");
@@ -58,7 +50,7 @@ it("moves a v3 shared-v1 active run into exact raw recovery, then loads a new v5
   expect(migrated.value.recoveries[0].payload).toEqual(root.activeRuns[0].payload);
   expect(payload).toEqual(root.activeRuns[0].payload);
 
-  const fresh = createStageRun("new-two", RAIN_INTRO.enter(null), stage.contentRevision);
+  const fresh = createStageRun("new-two", SIMPLE_SEGMENT.enter(null), stage.contentRevision);
   const saved = await repository.saveActiveRun({ kind: "world", run: fresh }, {
     writer: "new-writer", expected: { writer: migrated.value.state.writer, revision: migrated.value.state.revision },
   });

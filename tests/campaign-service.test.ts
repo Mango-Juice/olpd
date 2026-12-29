@@ -10,7 +10,6 @@ import {
 } from "../server/campaign-service.ts";
 import { resetRateLimitsForTests } from "../server/rate-limit.ts";
 import { resolveStage } from "../src/campaign/registry.ts";
-import { GARDEN_STAGE } from "./fixtures/campaign-worlds/garden.ts";
 import type { WorldState } from "../src/campaign/types.ts";
 
 process.env.AI_STRUCTURED_LOGS = "false";
@@ -65,19 +64,16 @@ afterEach(() => {
 });
 
 describe("campaign service request boundary", () => {
-  it("derives actor gravity from its current public room instead of the last catalog spawn", () => {
-    const world = GARDEN_STAGE.practice.enter(null);
-    const marker = Object.values(world.entities).find((entity) => entity.properties.kind === "room-gravity-marker" && entity.properties.gravity === "up")!;
-    expect(marker).toBeDefined();
-    world.actors.hero.location = { ...marker.location };
-    for (const id of world.actors.hero.carrying) world.entities[id].location = { ...marker.location };
-    world.actors.hero.capabilities = ["teleport", "gravity:down"];
-    marker.properties.gravity = "left";
-    const context = campaignContext({ ...validRequest(), stageId: 5, world }, (id) => id === 5 ? GARDEN_STAGE : null);
-    expect(context.world.actors.hero.capabilities).toContain("gravity:up");
-    expect(context.world.actors.hero.capabilities).not.toContain("gravity:down");
-    expect(context.world.actors.hero.capabilities).not.toContain("teleport");
-    expect(context.world.entities[marker.id].properties.gravity).toBe("up");
+  it("keeps the gravity an actor reached mid-scene but no other claimed capability", () => {
+    const garden = resolveStage(5)!;
+    const world = garden.segments[0].enter(null);
+    const request = { ...validRequest(), stageId: 5 as const, world };
+    world.actors.hero.capabilities = ["teleport", "gravity:up"];
+    const { capabilities } = campaignContext(request).world.actors.hero;
+    expect(capabilities).toContain("gravity:up");
+    expect(capabilities).not.toContain("teleport");
+    world.actors.hero.capabilities = ["gravity:sideways"];
+    expect(campaignContext(request).world.actors.hero.capabilities).toEqual(garden.segments[0].enter(null).actors.hero.capabilities);
   });
   it.each([
     [

@@ -4,12 +4,11 @@ import type { AddressInfo } from "node:net";
 import { handleCampaignInterpret } from "../server/campaign-http";
 import { DEEPSEEK_CAMPAIGN_TIMEOUT_MS, interpretCampaignWithDeepSeek } from "../server/campaign-deepseek";
 import { interpretCampaign } from "../server/campaign-service";
-import { RAIN_INTRO, RAIN_STAGE } from "./fixtures/campaign-worlds/rain";
-import { RAIN_REACH } from "./fixtures/campaign-worlds/rain-late";
+import { SIMPLE_SEGMENT, SIMPLE_STAGE } from "./fixtures/simple-stage";
 import { SPATIAL_EARLY_STAGES } from "../src/campaign/spatial/early";
 import { resetRateLimitsForTests } from "../server/rate-limit";
 
-const action = { kind: "action", actor: "hero", verb: "board", target: "rain-cork" };
+const action = { kind: "action", actor: "hero", verb: "board", target: "cork" };
 const envelope = (body: unknown = action) => ({ status: "ok", scope: { mode: "current" }, guard: false, body });
 function response(body: unknown = envelope(), finish = "stop") {
   return new Response(JSON.stringify({ model: "deepseek-flash", choices: [{ finish_reason: finish, message: { content: typeof body === "string" ? body : JSON.stringify(body) } }], usage: { prompt_tokens: 1500, completion_tokens: 100 } }));
@@ -25,8 +24,8 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.useRealTimers();
 describe("DeepSeek campaign boundary", () => {
   it("routes the campaign service through one non-thinking call without an extra confirmation", async () => {
     const fetchImpl = fake(); vi.stubGlobal("fetch", fetchImpl);
-    const world = RAIN_INTRO.enter(null);
-    const result = await interpretCampaign({ text: "상자에 올라", stageId: 2, runId: "test", revision: 0, attempt: world.attempt, world }, "deepseek-unit", { resolveStage: (id) => id === 2 ? RAIN_STAGE : null });
+    const world = SIMPLE_SEGMENT.enter(null);
+    const result = await interpretCampaign({ text: "상자에 올라", stageId: 2, runId: "test", revision: 0, attempt: world.attempt, world }, "deepseek-unit", { resolveStage: (id) => id === 2 ? SIMPLE_STAGE : null });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0][0]).toBe("https://api.deepseek.com/chat/completions");
     const request = JSON.parse(String(fetchImpl.mock.calls[0][1]?.body));
@@ -34,13 +33,13 @@ describe("DeepSeek campaign boundary", () => {
     expect(result).toMatchObject({ needsConfirmation: false, confidence: null, program: { model: "deepseek-flash", text: "상자에 올라", body: action } });
   });
   it("emits a stage binding only for an explicit general rule and validates its public kind", async () => {
-    const world = RAIN_INTRO.enter(null);
-    world.entities["rain-cork"].publicKind = "box";
-    const general = { ...envelope(), scope: { mode: "stage" }, bindings: { "rain-cork": { kind: "public-kind", value: "box" } } };
+    const world = SIMPLE_SEGMENT.enter(null);
+    world.entities["cork"].publicKind = "box";
+    const general = { ...envelope(), scope: { mode: "stage" }, bindings: { "cork": { kind: "public-kind", value: "box" } } };
     const result = await interpretCampaignWithDeepSeek("상자가 있으면 옆으로 밀어", world, { fetchImpl: fake(general) });
     expect(result.program).toMatchObject({ scope: { stageId: 2 }, bindings: general.bindings });
 
-    const invented = { ...general, bindings: { "rain-cork": { kind: "public-kind", value: "invented" } } };
+    const invented = { ...general, bindings: { "cork": { kind: "public-kind", value: "invented" } } };
     await expect(interpretCampaignWithDeepSeek("상자가 있으면 옆으로 밀어", world, { fetchImpl: fake(invented) }))
       .rejects.toMatchObject({ code: "uncertain" });
   });
@@ -70,11 +69,11 @@ describe("DeepSeek campaign boundary", () => {
     }
   });
   it("keeps hidden live state, stale facts, and credentials out of trace while preserving public context", async () => {
-    const world = RAIN_INTRO.enter(null);
-    world.entities["rain-cork"].properties.kind = "INTERNAL_SENTINEL";
-    world.entities["rain-cork"].properties.secretFutureBookkeeping = "UNKNOWN_SENTINEL";
+    const world = SIMPLE_SEGMENT.enter(null);
+    world.entities["cork"].properties.kind = "INTERNAL_SENTINEL";
+    world.entities["cork"].properties.secretFutureBookkeeping = "UNKNOWN_SENTINEL";
     world.attempt = 2;
-    world.facts.push({ entity: "rain-cork", property: "afloat", value: true, tick: 0, attempt: 1 });
+    world.facts.push({ entity: "cork", property: "afloat", value: true, tick: 0, attempt: 1 });
     const before = structuredClone(world); const trace: unknown[] = [];
     await interpretCampaignWithDeepSeek("상자에 올라", world, { fetchImpl: fake(), trace: (event) => trace.push(event) });
     expect(JSON.stringify(trace)).not.toContain("fake-key-not-for-logs");
@@ -85,63 +84,63 @@ describe("DeepSeek campaign boundary", () => {
     expect(world).toEqual(before);
   });
   it("leaves a dangerous but explicit pour quantity intact", async () => {
-    const body = { kind: "action", actor: "hero", verb: "pour", target: "reach-basin", destination: "reach-barrel", amount: 3 };
-    const result = await interpretCampaignWithDeepSeek("물 세 칸을 통에 부어", RAIN_REACH.enter(null), { fetchImpl: fake(envelope(body)) });
+    const body = { kind: "action", actor: "hero", verb: "pour", target: "cork", destination: "platform", amount: 3 };
+    const result = await interpretCampaignWithDeepSeek("물 세 칸을 통에 부어", SIMPLE_SEGMENT.enter(null), { fetchImpl: fake(envelope(body)) });
     expect(result.program.body).toEqual(body);
   });
   it("accepts an observed relation reference without choosing its value at compile time", async () => {
-    const world = RAIN_INTRO.enter(null);
-    world.entities["rain-cork"].properties.connectedTo = "rain-platform";
+    const world = SIMPLE_SEGMENT.enter(null);
+    world.entities["cork"].properties.connectedTo = "platform";
     const body = { kind: "sequence", children: [
-      { kind: "action", actor: "hero", verb: "observe", target: "rain-cork" },
-      { kind: "action", actor: "hero", verb: "move", target: "rain-cork", references: { target: { entity: "rain-cork", property: "connectedTo", source: "remembered" } } },
+      { kind: "action", actor: "hero", verb: "observe", target: "cork" },
+      { kind: "action", actor: "hero", verb: "move", target: "cork", references: { target: { entity: "cork", property: "connectedTo", source: "remembered" } } },
     ] };
     const result = await interpretCampaignWithDeepSeek("상자를 보고 연결된 곳으로 가", world, { fetchImpl: fake(envelope(body)) });
     expect(result.program.body).toEqual(body);
   });
   it("accepts a current-attempt remembered relation and a fixed one-stroke pull", async () => {
-    const world = RAIN_INTRO.enter(null);
-    world.entities["rain-cork"].properties.connectedTo = "rain-platform";
-    world.entities["rain-platform"].properties.actuator = true;
-    world.visible = world.visible.filter((id) => id !== "rain-cork");
-    world.facts.push({ entity: "rain-cork", property: "connectedTo", value: "rain-platform", attempt: world.attempt, tick: world.tick });
-    const body = { kind: "action", actor: "hero", verb: "pull", target: "rain-cork", references: { target: { entity: "rain-cork", property: "connectedTo", source: "remembered" } } };
+    const world = SIMPLE_SEGMENT.enter(null);
+    world.entities["cork"].properties.connectedTo = "platform";
+    world.entities["platform"].properties.actuator = true;
+    world.visible = world.visible.filter((id) => id !== "cork");
+    world.facts.push({ entity: "cork", property: "connectedTo", value: "platform", attempt: world.attempt, tick: world.tick });
+    const body = { kind: "action", actor: "hero", verb: "pull", target: "cork", references: { target: { entity: "cork", property: "connectedTo", source: "remembered" } } };
     const result = await interpretCampaignWithDeepSeek("기억한 연결의 손잡이를 한 번 당겨", world, { fetchImpl: fake(envelope(body)) });
     expect(result.program.body).toEqual(body);
   });
   it("treats a validated reference as authoritative over its literal transport placeholder", async () => {
-    const world = RAIN_INTRO.enter(null);
-    world.entities["rain-cork"].properties.connectedTo = "rain-platform";
-    const resolved = { kind: "action", actor: "hero", verb: "move", target: "not-a-real-compiled-answer", references: { target: { entity: "rain-cork", property: "connectedTo", source: "visible" } } };
+    const world = SIMPLE_SEGMENT.enter(null);
+    world.entities["cork"].properties.connectedTo = "platform";
+    const resolved = { kind: "action", actor: "hero", verb: "move", target: "not-a-real-compiled-answer", references: { target: { entity: "cork", property: "connectedTo", source: "visible" } } };
     const result = await interpretCampaignWithDeepSeek("상자에 연결된 곳으로 가", world, { fetchImpl: fake(envelope(resolved)) });
-    expect(result.program.body).toEqual({ ...resolved, target: "rain-cork" });
+    expect(result.program.body).toEqual({ ...resolved, target: "cork" });
   });
   it.each([
-    ["unobserved memory", { kind: "action", actor: "hero", verb: "move", target: "rain-cork", references: { target: { entity: "rain-cork", property: "connectedTo", source: "remembered" } } }],
-    ["hidden relation", { kind: "action", actor: "hero", verb: "move", target: "rain-cork", references: { target: { entity: "rain-cork", property: "kind", source: "visible" } } }],
-    ["fixed pull destination", { kind: "action", actor: "hero", verb: "pull", target: "rain-cork", destination: "rain-platform" }],
-    ["fixed push destination", { kind: "action", actor: "hero", verb: "push", target: "rain-cork", destination: "rain-platform" }],
+    ["unobserved memory", { kind: "action", actor: "hero", verb: "move", target: "cork", references: { target: { entity: "cork", property: "connectedTo", source: "remembered" } } }],
+    ["hidden relation", { kind: "action", actor: "hero", verb: "move", target: "cork", references: { target: { entity: "cork", property: "kind", source: "visible" } } }],
+    ["fixed pull destination", { kind: "action", actor: "hero", verb: "pull", target: "cork", destination: "platform" }],
+    ["fixed push destination", { kind: "action", actor: "hero", verb: "push", target: "cork", destination: "platform" }],
   ])("rejects invalid reference provenance or fixed pull shape: %s", async (_name, body) => {
-    const world = RAIN_INTRO.enter(null);
-    world.entities["rain-cork"].properties.connectedTo = "rain-platform";
-    world.entities["rain-cork"].properties.actuator = true;
+    const world = SIMPLE_SEGMENT.enter(null);
+    world.entities["cork"].properties.connectedTo = "platform";
+    world.entities["cork"].properties.actuator = true;
     const fetchImpl = fake(envelope(body));
     await expect(interpretCampaignWithDeepSeek("관계를 따라가", world, { fetchImpl })).rejects.toMatchObject({ code: "uncertain" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
   it("does not treat a parallel sibling observation as prior evidence", async () => {
-    const world = RAIN_INTRO.enter(null);
-    world.entities["rain-cork"].properties.connectedTo = "rain-platform";
+    const world = SIMPLE_SEGMENT.enter(null);
+    world.entities["cork"].properties.connectedTo = "platform";
     const body = { kind: "parallel", children: [
-      { kind: "action", actor: "hero", verb: "observe", target: "rain-cork" },
-      { kind: "action", actor: "hero", verb: "move", target: "rain-cork", references: { target: { entity: "rain-cork", property: "connectedTo", source: "remembered" } } },
+      { kind: "action", actor: "hero", verb: "observe", target: "cork" },
+      { kind: "action", actor: "hero", verb: "move", target: "cork", references: { target: { entity: "cork", property: "connectedTo", source: "remembered" } } },
     ] };
     await expect(interpretCampaignWithDeepSeek("보는 동안 연결된 곳으로 가", world, { fetchImpl: fake(envelope(body)) })).rejects.toMatchObject({ code: "uncertain" });
   });
   it("distinguishes an ongoing hold-until from a one-shot release after an event", async () => {
-    const world = RAIN_INTRO.enter(null);
-    const condition = { kind: "property", entity: "rain-cork", property: "afloat", comparison: "eq", value: true, source: "visible" };
-    const release = { kind: "action", actor: "hero", verb: "release", target: "rain-cork" };
+    const world = SIMPLE_SEGMENT.enter(null);
+    const condition = { kind: "property", entity: "cork", property: "afloat", comparison: "eq", value: true, source: "visible" };
+    const release = { kind: "action", actor: "hero", verb: "release", target: "cork" };
     const invalid = { kind: "until", condition, body: release };
     await expect(interpretCampaignWithDeepSeek("상자가 뜨면 놓아", world, { fetchImpl: fake(envelope(invalid)) })).rejects.toMatchObject({ code: "uncertain" });
     const afterEvent = { kind: "sequence", children: [{ kind: "wait", until: condition }, release] };
@@ -152,45 +151,45 @@ describe("DeepSeek campaign boundary", () => {
   it.each([
     ["unknown entity", { ...action, target: "invented" }],
     ["unknown actor", { ...action, actor: "keeper" }],
-    ["role collision", { ...action, verb: "pour", destination: "rain-cork", amount: 1 }],
-    ["hidden condition", { kind: "wait", until: { kind: "property", entity: "rain-cork", property: "kind", source: "visible", comparison: "eq", value: "object" } }],
+    ["role collision", { ...action, verb: "pour", destination: "cork", amount: 1 }],
+    ["hidden condition", { kind: "wait", until: { kind: "property", entity: "cork", property: "kind", source: "visible", comparison: "eq", value: "object" } }],
   ])("rejects %s without retries", async (_name, body) => {
     const fetchImpl = fake(envelope(body));
-    await expect(interpretCampaignWithDeepSeek("상자에 올라", RAIN_INTRO.enter(null), { fetchImpl })).rejects.toMatchObject({ code: "uncertain" });
+    await expect(interpretCampaignWithDeepSeek("상자에 올라", SIMPLE_SEGMENT.enter(null), { fetchImpl })).rejects.toMatchObject({ code: "uncertain" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
   it("returns free clarification without fabricating a program", async () => {
-    await expect(interpretCampaignWithDeepSeek("그것을 옮겨", RAIN_INTRO.enter(null), { fetchImpl: fake({ status: "clarification", reason: "어느 물건을 옮길까요?" }) })).rejects.toMatchObject({ status: 422, code: "uncertain", message: "어느 물건을 옮길까요?" });
+    await expect(interpretCampaignWithDeepSeek("그것을 옮겨", SIMPLE_SEGMENT.enter(null), { fetchImpl: fake({ status: "clarification", reason: "어느 물건을 옮길까요?" }) })).rejects.toMatchObject({ status: 422, code: "uncertain", message: "어느 물건을 옮길까요?" });
   });
   it("requires a top-level trigger exactly when guard is true", async () => {
-    const condition = { kind: "property", entity: "rain-cork", property: "afloat", comparison: "eq", value: true, source: "visible" };
+    const condition = { kind: "property", entity: "cork", property: "afloat", comparison: "eq", value: true, source: "visible" };
     for (const body of [{ ...envelope(), condition }, { ...envelope(), guard: true }]) {
-      await expect(interpretCampaignWithDeepSeek("상자가 뜨면 관찰해", RAIN_INTRO.enter(null), { fetchImpl: fake(body) })).rejects.toMatchObject({ code: "provider" });
+      await expect(interpretCampaignWithDeepSeek("상자가 뜨면 관찰해", SIMPLE_SEGMENT.enter(null), { fetchImpl: fake(body) })).rejects.toMatchObject({ code: "provider" });
     }
-    const result = await interpretCampaignWithDeepSeek("상자가 뜨면 항상 먼저 관찰해", RAIN_INTRO.enter(null), { fetchImpl: fake({ ...envelope({ ...action, verb: "observe" }), guard: true, condition }) });
+    const result = await interpretCampaignWithDeepSeek("상자가 뜨면 항상 먼저 관찰해", SIMPLE_SEGMENT.enter(null), { fetchImpl: fake({ ...envelope({ ...action, verb: "observe" }), guard: true, condition }) });
     expect(result.program.condition).toEqual(condition);
   });
   it.each(["not json", { ...envelope(), extra: "ignored?" }, { ...envelope(), body: { ...action, arbitrary: true } }, { ...envelope(), scope: { mode: "region", region: "secret" } }])("rejects malformed or unsupported envelopes", async (value) => {
-    await expect(interpretCampaignWithDeepSeek("상자에 올라", RAIN_INTRO.enter(null), { fetchImpl: fake(value) })).rejects.toHaveProperty("status");
+    await expect(interpretCampaignWithDeepSeek("상자에 올라", SIMPLE_SEGMENT.enter(null), { fetchImpl: fake(value) })).rejects.toHaveProperty("status");
   });
   it("rejects truncated output and an oversized provider body", async () => {
     for (const res of [response(envelope(), "length"), new Response("x".repeat(128 * 1024 + 1))]) {
-      await expect(interpretCampaignWithDeepSeek("상자에 올라", RAIN_INTRO.enter(null), { fetchImpl: vi.fn(async () => res) })).rejects.toMatchObject({ code: "provider" });
+      await expect(interpretCampaignWithDeepSeek("상자에 올라", SIMPLE_SEGMENT.enter(null), { fetchImpl: vi.fn(async () => res) })).rejects.toMatchObject({ code: "provider" });
     }
   });
   it("rejects controls but accepts Arabic amounts and a valid 500-codepoint instruction", async () => {
     const fetchImpl = fake();
-    await expect(interpretCampaignWithDeepSeek("상자\u0007", RAIN_INTRO.enter(null), { fetchImpl })).rejects.toMatchObject({ code: "input" });
-    await expect(interpretCampaignWithDeepSeek("상자를 밀고\n나가", RAIN_INTRO.enter(null), { fetchImpl })).rejects.toMatchObject({ code: "input" });
+    await expect(interpretCampaignWithDeepSeek("상자\u0007", SIMPLE_SEGMENT.enter(null), { fetchImpl })).rejects.toMatchObject({ code: "input" });
+    await expect(interpretCampaignWithDeepSeek("상자를 밀고\n나가", SIMPLE_SEGMENT.enter(null), { fetchImpl })).rejects.toMatchObject({ code: "input" });
     expect(fetchImpl).not.toHaveBeenCalled();
-    await interpretCampaignWithDeepSeek("물 2칸", RAIN_INTRO.enter(null), { fetchImpl });
-    await interpretCampaignWithDeepSeek("가".repeat(500), RAIN_INTRO.enter(null), { fetchImpl });
-    await expect(interpretCampaignWithDeepSeek("가".repeat(501), RAIN_INTRO.enter(null), { fetchImpl })).rejects.toMatchObject({ code: "input" });
+    await interpretCampaignWithDeepSeek("물 2칸", SIMPLE_SEGMENT.enter(null), { fetchImpl });
+    await interpretCampaignWithDeepSeek("가".repeat(500), SIMPLE_SEGMENT.enter(null), { fetchImpl });
+    await expect(interpretCampaignWithDeepSeek("가".repeat(501), SIMPLE_SEGMENT.enter(null), { fetchImpl })).rejects.toMatchObject({ code: "input" });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
   it("honors low as an explicit server setting without silently retrying", async () => {
     const fetchImpl = fake();
-    await interpretCampaignWithDeepSeek("상자에 올라", RAIN_INTRO.enter(null), { fetchImpl, thinking: "low" });
+    await interpretCampaignWithDeepSeek("상자에 올라", SIMPLE_SEGMENT.enter(null), { fetchImpl, thinking: "low" });
     const request = JSON.parse(String(fetchImpl.mock.calls[0][1]?.body));
     expect(request).toMatchObject({ thinking: { type: "enabled" }, reasoning_effort: "low" });
     expect(request).not.toHaveProperty("temperature");
@@ -199,18 +198,18 @@ describe("DeepSeek campaign boundary", () => {
   it("aborts at the bounded deadline and forwards external cancellation", async () => {
     vi.useFakeTimers();
     const fetchImpl = vi.fn<typeof fetch>((_url, init) => new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("cancelled")), { once: true })));
-    const call = interpretCampaignWithDeepSeek("상자에 올라", RAIN_INTRO.enter(null), { fetchImpl });
+    const call = interpretCampaignWithDeepSeek("상자에 올라", SIMPLE_SEGMENT.enter(null), { fetchImpl });
     const assertion = expect(call).rejects.toMatchObject({ code: "unavailable", retryable: true });
     await vi.advanceTimersByTimeAsync(DEEPSEEK_CAMPAIGN_TIMEOUT_MS + 1); await assertion;
     const controller = new AbortController();
-    const second = interpretCampaignWithDeepSeek("상자에 올라", RAIN_INTRO.enter(null), { fetchImpl, signal: controller.signal });
+    const second = interpretCampaignWithDeepSeek("상자에 올라", SIMPLE_SEGMENT.enter(null), { fetchImpl, signal: controller.signal });
     const cancelled = expect(second).rejects.toMatchObject({ code: "unavailable" }); controller.abort(); await cancelled;
-    await expect(interpretCampaignWithDeepSeek("상자에 올라", RAIN_INTRO.enter(null), { fetchImpl, signal: controller.signal })).rejects.toMatchObject({ code: "unavailable" });
+    await expect(interpretCampaignWithDeepSeek("상자에 올라", SIMPLE_SEGMENT.enter(null), { fetchImpl, signal: controller.signal })).rejects.toMatchObject({ code: "unavailable" });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
   it.each([401, 402, 429, 503])("handles provider HTTP %s without repeating paid requests", async (status) => {
     const fetchImpl = vi.fn(async () => new Response("private provider diagnostic", { status }));
-    await expect(interpretCampaignWithDeepSeek("상자에 올라", RAIN_INTRO.enter(null), { fetchImpl })).rejects.not.toHaveProperty("message", "private provider diagnostic");
+    await expect(interpretCampaignWithDeepSeek("상자에 올라", SIMPLE_SEGMENT.enter(null), { fetchImpl })).rejects.not.toHaveProperty("message", "private provider diagnostic");
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
   it("cancels the provider when a client closes after fully uploading its HTTP request", async () => {
@@ -221,9 +220,9 @@ describe("DeepSeek campaign boundary", () => {
       started();
       init?.signal?.addEventListener("abort", () => { aborted(); reject(new Error("cancelled")); }, { once: true });
     })));
-    const server = createServer((req, res) => { void handleCampaignInterpret(req, res, { resolveStage: (id) => id === 2 ? RAIN_STAGE : null }); });
+    const server = createServer((req, res) => { void handleCampaignInterpret(req, res, { resolveStage: (id) => id === 2 ? SIMPLE_STAGE : null }); });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const world = RAIN_INTRO.enter(null);
+    const world = SIMPLE_SEGMENT.enter(null);
     const body = JSON.stringify({ text: "상자에 올라", stageId: 2, runId: "disconnect", revision: 0, attempt: world.attempt, world });
     const client = request({ hostname: "127.0.0.1", port: (server.address() as AddressInfo).port, method: "POST", headers: { "content-type": "application/json", "content-length": Buffer.byteLength(body) } });
     client.on("error", () => {});
@@ -237,10 +236,10 @@ describe("DeepSeek campaign boundary", () => {
 });
 
 it("supplies public future state vocabulary and rejects invented condition tokens", async () => {
-  const world = RAIN_INTRO.enter(null);
-  world.entities["rain-cork"].properties.phase = "extended";
-  world.entities["rain-cork"].propertyOptions = { phase: ["extended", "retracted"] };
-  const wait = { kind: "wait", until: { kind: "property", entity: "rain-cork", property: "phase", comparison: "eq", value: "retracted", source: "visible" } };
+  const world = SIMPLE_SEGMENT.enter(null);
+  world.entities["cork"].properties.phase = "extended";
+  world.entities["cork"].propertyOptions = { phase: ["extended", "retracted"] };
+  const wait = { kind: "wait", until: { kind: "property", entity: "cork", property: "phase", comparison: "eq", value: "retracted", source: "visible" } };
   const result = await interpretCampaignWithDeepSeek("몸 안으로 거둘 때까지 기다려", world, { fetchImpl: fake(envelope(wait)) });
   expect(result.program.body).toEqual(wait);
   await expect(interpretCampaignWithDeepSeek("기다려", world, { fetchImpl: fake(envelope({ ...wait, until: { ...wait.until, value: "made-up-phase" } })) })).rejects.toMatchObject({ code: "uncertain" });

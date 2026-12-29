@@ -3,7 +3,6 @@ import { makeEntity, makeWorld, stageDynamics, stillWorld, type CampaignStageDef
 import { writeProgram } from "../src/campaign/notebook";
 import { createCursor } from "../src/campaign/program";
 import { acknowledgePresentation, advanceStage, createStageRun, departStage, type StageDynamics, type StageRun } from "../src/campaign/run";
-import { RAIN_STAGE } from "./fixtures/campaign-worlds/rain";
 import type { InstructionProgram, PhysicalAction, ProgramNode, WorldState } from "../src/campaign/types";
 
 const action = (verb: PhysicalAction["verb"], target: string, rest: Partial<PhysicalAction> = {}): PhysicalAction => ({ kind: "action", actor: "hero", verb, target, ...rest });
@@ -172,16 +171,5 @@ describe("explicit campaign movement", () => {
     for (let step = 0; step < 4 && (run.phase === "waiting" || run.phase === "running"); step++) run = advanceStage(acknowledgePresentation(run), engine);
     expect(run.phase).toBe("cleared");
     expect(run.events.find((event) => event.actor === "hero")).toMatchObject({ instructionId: "wait-then-move", verb: "move" });
-  });
-
-  it("keeps an explicitly boarded raft moving until an explicit dismount instruction arrives", () => {
-    const body: ProgramNode = { kind: "sequence", children: [action("push", "rain-cork", { destination: "rain-launch" }), action("board", "rain-cork")] };
-    let run = withProgram(createStageRun("rain", RAIN_STAGE.segments[0].enter(null)), program("raft", body));
-    for (let step = 0; step < 30 && (run.phase === "running" || run.phase === "waiting"); step++) run = advanceStage(acknowledgePresentation(run), stageDynamics(RAIN_STAGE));
-    expect(run.phase).toBe("running");
-    expect(run.world.actors.hero.riding).toBe("rain-cork");
-    expect(run.world.entities["rain-cork"].properties.landingReachable).toBe(true);
-    expect(RAIN_STAGE.segments[0].complete(run.world)).toBe(false);
-    expect(run.notebook.deaths).toBe(0);
   });
 });

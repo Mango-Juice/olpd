@@ -1,11 +1,11 @@
 import { chromium, expect } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createCampaignState } from '../src/campaign/progress';
-import { QUIET_RAIN_STAGE } from '../tests/fixtures/quiet-worlds/early';
+import { SIMPLE_SEGMENT } from '../tests/fixtures/simple-stage';
 const state = createCampaignState('historical-browser');
 state.stages[0] = { stageId: 1, bestScore: null, status: 'completed', activeRun: null, completion: { run: { stageId: 1, runId: 'old-one' }, completedAt: 1234, source: 'legacy' } };
 // Frozen v2 shape: building it with createStageRun would silently make a v3 fixture.
-const world = QUIET_RAIN_STAGE.segments[0].enter(null);
+const world = SIMPLE_SEGMENT.enter(null);
 const oldRun = { version: 2, contentRevision: 'quiet-v1', id: 'old-two', stageId: 2,
   revision: 0, phase: 'bookmark', world, checkpoint: structuredClone(world),
   notebook: { instructions: [], canWrite: true, erasers: 2, bells: 0, departed: false,

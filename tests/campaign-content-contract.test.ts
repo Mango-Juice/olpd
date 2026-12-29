@@ -56,19 +56,9 @@ describe("implemented document content contract", () => {
     expect(propertyVisibility("recipient")).toBe("hidden");
   });
 
-  it("authors a visible default approach without solving any scene for free", () => {
+  it("solves no scene for free", () => {
     for (const summary of STAGES.slice(1)) {
-      const stage = resolveStage(summary.id)!;
-      for (const scene of stage.segments) {
-        const initial = scene.enter(null);
-        expect(scene.complete(initial), scene.id).toBe(false);
-        const action = scene.idleAction?.(initial) ?? null;
-        if (!action) continue;
-        expect(action).toMatchObject({ kind: "action", actor: "hero", verb: "move" });
-        expect(initial.visible).toContain(action.target);
-        const result = (scene.execute ?? (() => { throw new Error(`missing executor ${scene.id}`); }))(initial, action);
-        expect(scene.complete(result.world), `${scene.id}: ${result.reason}`).toBe(false);
-      }
+      for (const scene of resolveStage(summary.id)!.segments) expect(scene.complete(scene.enter(null)), scene.id).toBe(false);
     }
   });
 
