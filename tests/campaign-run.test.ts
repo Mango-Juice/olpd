@@ -79,4 +79,16 @@ describe("shared chapter run", () => {
     damaged.presentationHistory[0].id = "";
     expect(parseStageRun(damaged)).toBeNull();
   });
+
+  it("rejects empty array slots, which IndexedDB can hold but JSON cannot", () => {
+    const next = advanceStage(started(), dynamics("failure"));
+    const withSlot = (listOf: (run: typeof next) => unknown[]) => {
+      const damaged = structuredClone(next);
+      listOf(damaged).length++;
+      return damaged;
+    };
+    expect(parseStageRun(withSlot((run) => run.world.facts))).toBeNull();
+    expect(parseStageRun(withSlot((run) => run.events))).toBeNull();
+    expect(parseStageRun(withSlot((run) => run.notebook.instructions))).toBeNull();
+  });
 });

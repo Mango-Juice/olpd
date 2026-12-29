@@ -1,4 +1,4 @@
-import { isCount, isOneOf, isRecord, isText } from "../game/values.js";
+import { isCount, isListOf, isOneOf, isRecord, isText } from "../game/values.js";
 import { isStageId, stageSummary } from "./catalog.js";
 import { validCursor } from "./cursor-validation.js";
 import { STAGNATION_LIMIT } from "./stagnation.js";
@@ -11,7 +11,7 @@ import type { InstructionProgram, StageId, WorldEvent } from "./types";
 type Entries = Record<string, unknown>;
 
 function isProgramList(value: unknown): value is InstructionProgram[] {
-  return Array.isArray(value) && value.every((item) => parseProgram(item) !== null);
+  return isListOf(value, (item) => parseProgram(item) !== null);
 }
 
 function validStagnation(value: unknown): boolean {
@@ -49,11 +49,10 @@ function validExecution(execution: unknown, instructions: InstructionProgram[], 
 }
 
 function validEvents(events: unknown, maxAttempt: number): events is WorldEvent[] {
-  return Array.isArray(events)
-    && events.every((event) => validWorldEvent(event, maxAttempt)
+  return isListOf(events, (event) => validWorldEvent(event, maxAttempt)
       && (event.verb === undefined
         || parsePhysicalAction({ kind: "action", actor: event.actor, target: event.target, verb: event.verb }) !== null))
-    && new Set(events.map((event) => event.id)).size === events.length;
+    && new Set((events as WorldEvent[]).map((event) => event.id)).size === events.length;
 }
 
 interface ReplayedHistory {

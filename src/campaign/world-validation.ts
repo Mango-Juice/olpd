@@ -1,4 +1,4 @@
-import { isCount, isFiniteNumber, isOneOf, isRecord, isScalar, isText } from "../game/values.js";
+import { isCount, isFiniteNumber, isListOf, isOneOf, isRecord, isScalar, isText } from "../game/values.js";
 import { isStageId } from "./catalog.js";
 import type { WorldEvent, WorldState } from "./types";
 
@@ -79,14 +79,14 @@ export function validWorld(value: unknown): value is WorldState {
     || (value.segmentStartedAt !== undefined && (!isCount(value.segmentStartedAt) || value.segmentStartedAt > value.tick))
     || !isCount(value.attempt) || value.attempt < 1
     || !isRecord(value.entities) || !isRecord(value.actors) || !isRecord(value.actors.hero)
-    || !isUniqueTextList(value.visible) || !Array.isArray(value.facts)) return false;
+    || !isUniqueTextList(value.visible)) return false;
   const { attempt, actors, visible, facts } = value;
   if (!Object.entries(value.entities).every(([id, entity]) => validEntity(id, entity))) return false;
   const entities = value.entities as Record<string, Entries>;
   return validParents(entities, actors)
     && Object.entries(actors).every(([id, actor]) => validActor(id, actor, entities))
     && visible.every((id) => Object.hasOwn(entities, id))
-    && facts.every((fact) => validFact(fact, attempt));
+    && isListOf(facts, (fact) => validFact(fact, attempt));
 }
 
 export function parseWorldState(value: unknown): WorldState | null {

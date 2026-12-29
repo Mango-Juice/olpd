@@ -21,6 +21,11 @@ export function isCount(value: unknown): value is number {
   return isFiniteNumber(value) && Number.isSafeInteger(value) && value >= 0;
 }
 
+/** Unlike `Array.prototype.every`, also tests empty slots, which IndexedDB keeps in a damaged array. */
+export function isListOf(value: unknown, test: (item: unknown) => boolean): value is unknown[] {
+  return Array.isArray(value) && Array.from(value).every(test);
+}
+
 export function isOneOf(value: unknown, options: readonly string[]): boolean {
   return options.includes(String(value));
 }

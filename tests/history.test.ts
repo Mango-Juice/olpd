@@ -189,6 +189,24 @@ describe("run history", () => {
     });
   });
 
+  it("rejects repeated history revisions, even beyond the safe integer range", () => {
+    const state = step(startRun(addInstruction(
+      { ...newRun(false), canWrite: true },
+      "구덩이도 그냥 걸어",
+      interpretation("advance", ["pit"]),
+    )));
+    const withRevisions = (...revisions: number[]) => parseSave(JSON.stringify(makeSave({
+      ...state,
+      revision: revisions.at(-1)!,
+      history: { ...state.history!, entries: state.history!.entries.map((entry, index) => ({ ...entry, revision: revisions[index] })) },
+    }, { writer: "tab-a", savedAt: 1 })));
+
+    expect(state.history!.entries).toHaveLength(2);
+    expect(withRevisions(1, 2).ok).toBe(true);
+    expect(withRevisions(2, 2).ok).toBe(false);
+    expect(withRevisions(2 ** 53, 2 ** 53).ok).toBe(false);
+  });
+
   it("rejects invalid optional history references", () => {
     const state = step(startRun(addInstruction(
       { ...newRun(false), canWrite: true },

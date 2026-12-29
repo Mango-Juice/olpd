@@ -209,7 +209,8 @@ function validHistory(value: unknown, state: RunState): boolean {
   for (const entry of value.entries as unknown[]) {
     if (
       !isRecord(entry) ||
-      !isInteger(entry.revision, previousRevision + 1) ||
+      !isInteger(entry.revision) ||
+      entry.revision <= previousRevision ||
       entry.revision > state.revision ||
       !isInteger(entry.life, 1) ||
       entry.life > state.deaths + 1 ||
