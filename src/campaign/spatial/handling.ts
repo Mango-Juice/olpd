@@ -180,11 +180,12 @@ function place(contact: Contact, entry: EntryOf<'movable'>, slot: Place): Action
   if (!action.destination && supportingFloor(world, scene, slot.x, slotZ, slot.y + 0.1, 0.2) === null) {
     return blocked(contact, '지정된 자리에 받침이 없어요.');
   }
-  actor.carrying = actor.carrying.filter((id) => id !== target.id);
   target.parent = action.destination ?? null;
   target.location = { ...target.location, ...slot };
-  if (entry.joint) {
-    for (const holder of Object.values(world.actors)) if (holder.holding === target.id) holder.holding = null;
+  // Either partner may set down what the other one carries.
+  for (const partner of Object.values(world.actors)) {
+    partner.carrying = partner.carrying.filter((id) => id !== target.id);
+    if (entry.joint && partner.holding === target.id) partner.holding = null;
   }
   return finish(contact, `${target.name}을(를) 놓았어요.`, trace);
 }

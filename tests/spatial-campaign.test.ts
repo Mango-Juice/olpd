@@ -17,14 +17,17 @@ function settle(run: StageRun, stage: typeof SPATIAL_STAGES[number], afterStep =
   for(let i=0;i<512 && ['running','waiting'].includes(run.phase);i++) run=afterStep(advanceStage(acknowledgePresentation(run),stageDynamics(stage)));
   return acknowledgePresentation(run);
 }
-function playNote(sceneId: string, actions: PhysicalAction[], afterStep = reload): StageRun {
+/** Plays one note in one scene, reading every step back from storage. */
+function playNote(sceneId: string, actions: PhysicalAction[], isOver = (run: StageRun) => run.phase === 'failed'): StageRun {
   const stage = SPATIAL_STAGES.find((item) => item.segments.some((scene) => scene.id === sceneId))!;
   const scene = stage.segments.find((item) => item.id === sceneId)!;
-  const run = writeStageProgram(createStageRun(`note-${sceneId}`, scene.enter(null), stage.contentRevision), {
+  let run = writeStageProgram(createStageRun(`note-${sceneId}`, scene.enter(null), stage.contentRevision), {
     version: 2, id: 'note', text: 'note', model: 'fixture', scope: { stageId: stage.id }, guard: false,
     body: actions.length === 1 ? actions[0] : { kind: 'sequence', children: actions },
   });
-  return settle(departStage(run), stage, afterStep);
+  run = departStage(run);
+  for (let i = 0; i < 40 && !isOver(run); i++) run = reload(advanceStage(acknowledgePresentation(run), stageDynamics(stage)));
+  return acknowledgePresentation(run);
 }
 describe('spatial campaign integration (explicit fixtures, no AI)', () => {
   it('defines 54 real scenes under one spatial lifecycle', () => {
@@ -89,5 +92,17 @@ describe('spatial campaign integration (explicit fixtures, no AI)', () => {
     expect(run.events.at(-1)?.motion?.kind).toBe('fall');
     expect(run.events.at(-1)?.motion?.points.at(-1)?.t).toBe(1);
     expect(reload(retryStage(run)).phase).toBe('bookmark');
+  });
+
+  it('saves a bench that one actor carries and the other sets down', () => {
+    const bench = '07-v2-5-bench';
+    const run = playNote('07-v2-5', [
+      { kind: 'action', actor: 'hero', verb: 'hold', target: bench },
+      { kind: 'action', actor: 'keeper', verb: 'hold', target: bench },
+      { kind: 'action', actor: 'keeper', verb: 'take', target: bench },
+      { kind: 'action', actor: 'hero', verb: 'place', target: bench, destination: '07-v2-5-gap' },
+    ], ({ world }) => world.entities[bench].parent === '07-v2-5-gap');
+    expect(run.world.entities[bench].parent).toBe('07-v2-5-gap');
+    expect(run.world.actors.keeper.carrying).toEqual([]);
   });
 });
