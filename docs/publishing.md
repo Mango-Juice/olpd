@@ -7,7 +7,6 @@
 - `.github/workflows/ci.yml`은 PR과 `main`에서 `npm ci`, `npm test`, `npm run build`를 실행한다. 배포 토큰과 API 키는 쓰지 않는다. CI를 병합 조건으로 강제하려면 GitHub의 `main` 보호 규칙에 `check`를 필수로 지정한다.
 - Vercel 프로젝트 `olpd`가 저장소와 연동되어 `main`은 운영, 다른 브랜치는 Preview로 배포한다. CI와 배포는 서로 기다리지 않는다.
 - `.vercelignore`는 문서, 검사, 로컬 자료를 업로드에서 뺀다. `public/`과 `VITE_` 환경변수는 공개되므로 비밀값을 두지 않는다.
-
 - 운영을 이전 배포로 되돌린 뒤에는 `olpd.vercel.app` 별칭이 그 배포를 가리키는지 확인하고, 아니면 직접 연결한다.
 
 | 환경변수 | 쓰임 |

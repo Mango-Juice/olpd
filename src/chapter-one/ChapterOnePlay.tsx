@@ -259,7 +259,6 @@ export function ChapterOnePlay({ bridge }: { bridge: ChapterOneBridge }) {
                   onCancel={command.cancel}
                   pending={command.pending}
                   error={command.error}
-                 
                   maxLength={CONFIG.maxInstructionLength}
                   label="이번 생에서 남길 한 줄"
                   placeholder={state.instructions.length === 0 ? "앞으로 전진해" : "이럴 때는, 이렇게 해줘…"}
