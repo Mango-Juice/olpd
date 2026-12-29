@@ -16,11 +16,8 @@ import {
   type CampaignEntityLayout,
 } from "../render/campaign-layout";
 import { renderCampaignScene } from "../render/campaign-scene";
-import {
-  advancePlaybackTimeline,
-  useCanvasPlayback,
-  type PlaybackTimeline,
-} from "../hooks/useCanvasPlayback";
+import { advancePlaybackTimeline, type PlaybackTimeline } from "../render/playback-timeline";
+import { useCanvasPlayback } from "../hooks/useCanvasPlayback";
 import { PlaySceneHeading } from "./PlaySessionControls";
 import "./CampaignCanvas.css";
 
@@ -182,5 +179,3 @@ export function CampaignCanvas(props: CampaignCanvasProps) {
     </figure>
   );
 }
-
-export default CampaignCanvas;

@@ -3,7 +3,6 @@ import { useEffect, useRef, type RefObject } from "react";
 export interface CanvasPlaybackFrame {
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
-  now: number;
   /** Zero while presentation is paused or the document is hidden. */
   deltaMs: number;
   sceneTime: number;
@@ -16,7 +15,6 @@ interface CanvasPlaybackOptions {
   paused: boolean;
   reducedMotion: boolean;
   draw: (frame: CanvasPlaybackFrame) => void;
-  onFrameStats?: (fps: number) => void;
   subscribeUpdates?: (invalidate: () => void) => () => void;
 }
 
@@ -91,7 +89,6 @@ export function useCanvasPlayback(options: CanvasPlaybackOptions): void {
       current.draw({
         canvas,
         context,
-        now,
         deltaMs,
         sceneTime: sceneElapsed / 1000,
         paused,
@@ -103,7 +100,6 @@ export function useCanvasPlayback(options: CanvasPlaybackOptions): void {
         if (now - fpsStarted >= 1000) {
           const sampleDuration = now - fpsStarted;
           const fps = Math.round((fpsFrames * 1000) / sampleDuration);
-          current.onFrameStats?.(fps);
           if (fps < 45) {
             healthyDuration = 0;
             lowFpsDuration += sampleDuration;
@@ -142,38 +138,4 @@ export function useCanvasPlayback(options: CanvasPlaybackOptions): void {
   // A paused canvas redraws only for a committed prop change, resize or asset load.
   // Calling this after every render keeps selection and restored frames fresh.
   useEffect(() => { invalidate.current?.(); });
-}
-
-export interface PlaybackTimeline {
-  elapsed: number;
-  duration: number;
-  cueProgress: number;
-  ended: boolean;
-}
-
-interface AdvanceTimelineOptions<TCue> {
-  deltaMs: number;
-  cuesBetween?: (from: number, to: number) => readonly TCue[];
-  onCue?: (cue: TCue) => void;
-  onEnd?: () => void;
-}
-
-/** Advances one persisted presentation and dispatches cues/completion once. */
-export function advancePlaybackTimeline<TCue>(
-  timeline: PlaybackTimeline,
-  options: AdvanceTimelineOptions<TCue>,
-): number {
-  if (!timeline.ended && options.deltaMs > 0) timeline.elapsed += options.deltaMs;
-  const progress = Math.min(1, timeline.elapsed / Math.max(1, timeline.duration));
-  if (progress > timeline.cueProgress) {
-    for (const cue of options.cuesBetween?.(timeline.cueProgress, progress) ?? []) {
-      options.onCue?.(cue);
-    }
-    timeline.cueProgress = progress;
-  }
-  if (progress >= 1 && !timeline.ended) {
-    timeline.ended = true;
-    queueMicrotask(() => options.onEnd?.());
-  }
-  return progress;
 }
