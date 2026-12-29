@@ -1,5 +1,5 @@
 import type { Entity } from "../campaign/types";
-import type { CampaignEntityLayout } from "./campaign-scene";
+import type { CampaignEntityLayout } from "./campaign-layout";
 import { PALETTE as C } from "./palette";
 
 type Shape = (ctx: CanvasRenderingContext2D, entity: Entity) => void;

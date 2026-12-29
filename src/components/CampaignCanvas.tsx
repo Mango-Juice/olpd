@@ -12,10 +12,10 @@ import {
   CAMPAIGN_VIEW_HEIGHT,
   CAMPAIGN_VIEW_WIDTH,
   hitTestCampaignLayout,
-  renderCampaignScene,
   visibleEntities,
   type CampaignEntityLayout,
-} from "../render/campaign-scene";
+} from "../render/campaign-layout";
+import { renderCampaignScene } from "../render/campaign-scene";
 import {
   advancePlaybackTimeline,
   useCanvasPlayback,

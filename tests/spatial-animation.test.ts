@@ -4,7 +4,7 @@ import type { StagePresentation } from "../src/campaign/run";
 import type { SceneComposition } from "../src/campaign/level";
 import type { SpatialMotion } from "../src/campaign/spatial/types";
 import { spatialCampaignHeroFrame, spatialMotionPoint } from "../src/render/animation";
-import { hitTestCampaignLayout, layoutScene } from "../src/render/campaign-scene";
+import { hitTestCampaignLayout, layoutScene } from "../src/render/campaign-layout";
 import { projectSpatialPoint, spatialBodyRect, spatialSurfaceLine } from "../src/render/spatial-geometry";
 
 const scene: SceneComposition = {

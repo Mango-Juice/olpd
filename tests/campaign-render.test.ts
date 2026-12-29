@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeEntity, makeHero, makeWorld } from "../src/campaign/level";
 import { SPATIAL_STAGES } from "../src/campaign/spatial/catalog";
 import { SHAPES } from "../src/render/campaign-art";
-import { hitTestCampaignLayout, layoutScene } from "../src/render/campaign-scene";
+import { hitTestCampaignLayout, layoutScene } from "../src/render/campaign-layout";
 import { FLAT_SCENE } from "./fixtures/simple-stage";
 
 describe("campaign scene layout", () => {
