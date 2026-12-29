@@ -1,3 +1,4 @@
+/** Paths of an actor's body: samples a walk or a jump and reports the first thing it hits. */
 import type { Actor, WorldState } from '../types';
 import { actorRadius, bodyOf, hitBody, isInverted, STEP_HEIGHT, supportingFloor, type Hit } from './collision.js';
 import { depthOf, EPS } from './conditions.js';

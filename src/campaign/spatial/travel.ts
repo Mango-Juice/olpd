@@ -1,3 +1,4 @@
+/** Actions that only move the actor: walking to a target and jumping toward or onto one. */
 import type { ActionResult } from '../program';
 import type { Actor } from '../types';
 import { finish, result, stoppedBy, type Attempt } from './attempt.js';

@@ -1,3 +1,4 @@
+/** Validates action programs read from the AI or from a save. Whole runs are validated in run-validation.ts. */
 import { isFiniteNumber, isRecord, isScalar, isText } from "../game/values.js";
 import { isStageId } from "./catalog.js";
 import { CAMPAIGN_INPUT_LIMIT } from "./notebook.js";

@@ -1,3 +1,4 @@
+/** Runs one action of an actor: checks who and what it names, then hands it to travel.ts or handling.ts. */
 import type { ActionResult } from '../program';
 import type { PhysicalAction, WorldState } from '../types';
 import { finish, result, type Attempt } from './attempt.js';

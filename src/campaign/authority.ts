@@ -1,3 +1,4 @@
+/** Reads, writes and scores the runs kept in the campaign document, whichever chapter they belong to. */
 import { parseSave } from "../game/storage";
 import { score as legacyScore } from "../game/core";
 import type { SaveData } from "../game/types";

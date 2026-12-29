@@ -1,3 +1,4 @@
+/** Actions that need a hand on the target: take, place, push, open, climb, board and so on. */
 import type { ActionResult } from '../program';
 import type { Entity } from '../types';
 import { finish, HELD_TOO_FAR, result, stoppedBy, type Attempt } from './attempt.js';

@@ -1,3 +1,4 @@
+/** What travel.ts and handling.ts share: the action being attempted, and the ways it can end. */
 import type { ActionResult } from '../program';
 import type { Actor, Entity, PhysicalAction, WorldState } from '../types';
 import type { Hit } from './collision.js';

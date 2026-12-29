@@ -1,3 +1,4 @@
+/** The vocabulary of the scene declarations. */
 import type { Entity, Actor, Location, Scalar, StageId } from '../types';
 
 /** Authored simulation data, never supplied by the language model. World units match scene floors. */

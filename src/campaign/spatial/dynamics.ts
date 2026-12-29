@@ -1,3 +1,4 @@
+/** One tick of the world with nobody acting: cycles, transports, rules, and contact that harms or pushes. */
 import type { EnvironmentStep } from '../run';
 import type { WorldState } from '../types';
 import { hitBody } from './collision.js';

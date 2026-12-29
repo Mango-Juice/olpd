@@ -1,3 +1,4 @@
+/** Links between objects: applies a scene's rules, and finds an actor a closing part has crushed. */
 import type { Entity, WorldState } from '../types';
 import { hitBody, isActive } from './collision.js';
 import { depthOf, EPS, spatialCondition } from './conditions.js';

@@ -1,3 +1,4 @@
+/** Turns the scene declarations of a chapter into the stage that the run engine plays. */
 import { makeHero, makeWorld, type CampaignStageDefinition } from '../level.js';
 import type { Actor, WorldState } from '../types';
 import { executeSpatialAction } from './actions.js';

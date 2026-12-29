@@ -1,3 +1,4 @@
+/** Where bodies and floors are: what an actor touches or stands on at one point. */
 import type { Actor, Entity, WorldState } from '../types';
 import { conditionReferences, depthOf, EPS, spatialCondition } from './conditions.js';
 import type { ContactKind, SpatialBody, SpatialSceneDefinition, SpatialSurface } from './types';

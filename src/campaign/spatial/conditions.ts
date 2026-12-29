@@ -1,3 +1,4 @@
+/** Whether a condition written in a scene declaration holds in the current world. */
 import type { Location, WorldState } from '../types';
 import type { SpatialCondition } from './types';
 
