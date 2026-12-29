@@ -1,4 +1,4 @@
-import { makeEntity, makeWorld, type CampaignStageDefinition, type SegmentDefinition } from "../../src/campaign/level.ts";
+import { makeEntity, makeWorld, type CampaignStageDefinition, type SceneComposition, type SegmentDefinition } from "../../src/campaign/level.ts";
 import { isPublicProperty, resolveActionReferences } from "../../src/campaign/conditions.ts";
 import type { ActionResult } from "../../src/campaign/program.ts";
 import type { PhysicalAction, WorldState } from "../../src/campaign/types.ts";
@@ -45,8 +45,11 @@ export function executeSimple(source: WorldState, command: PhysicalAction, walkS
 /** One tick passes and nothing else changes. */
 export const stillWorld = (world: WorldState) => ({ world: { ...world, tick: world.tick + 1 }, events: [], canChange: false });
 
+export const FLAT_SCENE: SceneComposition = { spatial: { bodies: [], surfaces: [{ from: 0, to: 10, y: 0 }] } };
+
 export const SIMPLE_SEGMENT: SegmentDefinition = {
   id: "02-1", title: "연습 구간", goal: "발판까지 가기", description: "코르크 상자와 발판", hints: ["하나", "둘", "셋"],
+  scene: FLAT_SCENE,
   enter: () => makeWorld(2, "02-1", [
     makeEntity("start", "출발 돌턱", "02-1", 0),
     makeEntity("cork", "코르크 상자", "02-1", 1, { material: "cork", movable: true, properties: { kind: "object", afloat: false } }),

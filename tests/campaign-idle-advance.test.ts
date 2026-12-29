@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeEntity, makeWorld, stageDynamics, type CampaignStageDefinition, type SegmentDefinition } from "../src/campaign/level";
-import { stillWorld } from "./fixtures/simple-stage";
+import { FLAT_SCENE, stillWorld } from "./fixtures/simple-stage";
 import { writeProgram } from "../src/campaign/notebook";
 import { createCursor } from "../src/campaign/program";
 import { acknowledgePresentation, advanceStage, createStageRun, departStage, type StageDynamics, type StageRun } from "../src/campaign/run";
@@ -41,7 +41,7 @@ describe("explicit campaign movement", () => {
   it("does not advance the world without a command", () => {
     let environmentCalls = 0;
     const segment: SegmentDefinition = {
-      id: "02-idle", title: "열린 길", goal: "출구로 가기", description: "문이 열려 있다.", hints: ["하나", "둘", "셋"],
+      id: "02-idle", title: "열린 길", goal: "출구로 가기", description: "문이 열려 있다.", hints: ["하나", "둘", "셋"], scene: FLAT_SCENE,
       enter: () => fixtureWorld(),
       execute: () => { throw new Error("no command was written"); },
       advance: (world) => {

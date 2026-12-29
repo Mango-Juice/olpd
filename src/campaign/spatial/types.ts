@@ -1,5 +1,4 @@
 import type { Entity, Actor, Location, Scalar, StageId } from '../types';
-import type { SceneComposition } from '../level';
 
 /** Authored simulation data, never supplied by the language model. World units match scene floors. */
 export type SpatialCondition =
@@ -66,9 +65,6 @@ export interface SpatialSceneDefinition {
   routes?: Record<string, { x: number; y: number; z?: number }[]>;
   carry?: { from: string; to: string; properties?: Record<string, string>; location?: boolean }[];
   hints?: readonly [string, string, string];
-}
-export interface SpatialComposition extends SceneComposition {
-  spatial: { bodies: SpatialBody[]; surfaces: SpatialSurface[]; ceiling?: number };
 }
 export interface SpatialChapterDefinition {
   id: Exclude<StageId, 1>; title: string; objective: string;

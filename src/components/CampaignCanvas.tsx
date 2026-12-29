@@ -13,6 +13,7 @@ import {
   CAMPAIGN_VIEW_WIDTH,
   hitTestCampaignLayout,
   renderCampaignScene,
+  visibleEntities,
   type CampaignEntityLayout,
 } from "../render/campaign-scene";
 import {
@@ -25,7 +26,7 @@ import "./CampaignCanvas.css";
 
 export interface CampaignCanvasProps {
   world: WorldState;
-  scene?: SceneComposition;
+  scene: SceneComposition;
   title: string;
   displayNumber?: number;
   reducedMotion: boolean;
@@ -38,19 +39,6 @@ export interface CampaignCanvasProps {
   selectedEntityId?: EntityId;
   onSelectEntity?: (id: EntityId) => void;
 }
-
-const visibleEntities = (world: WorldState) => {
-  const seen = new Set<EntityId>();
-  const heroRegion = world.actors.hero?.location.region;
-  return world.visible.flatMap((id) => {
-    if (seen.has(id)) return [];
-    seen.add(id);
-    const entity = world.entities[id];
-    if (!entity || entity.properties.equipment === true) return [];
-    if (entity.properties.causeMapVisible === true && entity.location.region !== heroRegion) return [];
-    return [entity];
-  });
-};
 
 export function CampaignCanvas(props: CampaignCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -111,8 +99,6 @@ export function CampaignCanvas(props: CampaignCanvasProps) {
         scene: current.scene,
         presentation: current.presentation ?? current.settledPresentation,
         playbackProgress,
-        title: current.title,
-        displayNumber: current.displayNumber,
         time: sceneTime,
         reducedMotion,
         selectedEntityId: current.selectedEntityId,

@@ -1,5 +1,6 @@
 import type { StagePresentation } from "../campaign/run";
-import type { SpatialComposition, SpatialMotion } from "../campaign/spatial/types";
+import type { SceneComposition } from "../campaign/level";
+import type { SpatialMotion } from "../campaign/spatial/types";
 import type { WorldState } from "../campaign/types";
 import { PALETTE as C } from "./palette";
 import { activeSpatialCondition, projectSpatialPoint, spatialBodyRect, spatialSurfaceLine } from "./spatial-geometry";
@@ -10,7 +11,7 @@ const bodyColor = {
 } as const;
 
 /** Terrain and collision silhouettes are projected from authored simulation geometry. */
-export function drawSpatialTerrain(ctx: CanvasRenderingContext2D, world: WorldState, scene: SpatialComposition) {
+export function drawSpatialTerrain(ctx: CanvasRenderingContext2D, world: WorldState, scene: SceneComposition) {
   const inverted = world.actors.hero?.capabilities.includes("gravity:up") ?? false;
   for (const surface of scene.spatial.surfaces) {
     if (!activeSpatialCondition(world, surface.enabled)) continue;
@@ -45,7 +46,7 @@ export function drawSpatialTerrain(ctx: CanvasRenderingContext2D, world: WorldSt
   }
 }
 
-export function drawSpatialBody(ctx: CanvasRenderingContext2D, world: WorldState, scene: SpatialComposition, entityId: string, dx = 0, dy = 0) {
+export function drawSpatialBody(ctx: CanvasRenderingContext2D, world: WorldState, scene: SceneComposition, entityId: string, dx = 0, dy = 0) {
   const bodies = scene.spatial.bodies.filter((body) => body.entity === entityId);
   for (const body of bodies) {
     const rect = spatialBodyRect(world, body);
@@ -125,12 +126,6 @@ export function drawSpatialBody(ctx: CanvasRenderingContext2D, world: WorldState
         ctx.beginPath(); ctx.moveTo(x, rect.y + rect.height - 23);
         ctx.bezierCurveTo(x - 9, rect.y + rect.height * .6, x + 10, rect.y + rect.height * .32, x, rect.y + 4); ctx.stroke();
       }
-    } else if (body.kind === "crush" && entity.properties.kind === "curtain") {
-      ctx.fillStyle = "#795071"; ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
-      ctx.strokeStyle = "#b98096"; ctx.lineWidth = 4;
-      for (let x = rect.x + 8; x < rect.x + rect.width; x += 15) {
-        ctx.beginPath(); ctx.moveTo(x, rect.y); ctx.quadraticCurveTo(x - 8, rect.y + rect.height / 2, x, rect.y + rect.height); ctx.stroke();
-      }
     } else if (body.kind === "crush" && ["blades", "wing", "fan"].includes(String(entity.properties.kind))) {
       ctx.save(); ctx.translate(rect.center.x, rect.y + rect.height / 2);
       ctx.rotate(world.tick * .7); ctx.fillStyle = "#9ca0ad";
@@ -167,7 +162,7 @@ export function drawSpatialDeviceSignal(
   ctx: CanvasRenderingContext2D,
   before: WorldState,
   after: WorldState,
-  scene: SpatialComposition,
+  scene: SceneComposition,
   entityId: string,
   progress: number,
   dx = 0,

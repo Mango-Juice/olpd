@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { makeEntity, makeWorld, type CampaignStageDefinition } from "../src/campaign/level";
-import { executeSimple, stillWorld } from "./fixtures/simple-stage";
+import { FLAT_SCENE, executeSimple, stillWorld } from "./fixtures/simple-stage";
 import { createStageRun } from "../src/campaign/run";
 import type { InstructionProgram } from "../src/campaign/types";
 import { CampaignPlay } from "../src/components/CampaignPlay";
@@ -18,7 +18,7 @@ const segment: CampaignStageDefinition["segments"][number] = {
   goal: "나무 상자를 옮겨 돌문까지 길을 만드세요.",
   description: "화면에 표시하지 않는 긴 내부 설명",
   hints: ["상자를 보세요.", "문 앞 공간을 보세요.", "상자를 돌문 앞으로 옮겨 줘."],
-  scene: { floors: [{ from: 0, to: 10, y: 0 }] },
+  scene: FLAT_SCENE,
   enter: () => structuredClone(world),
   execute: executeSimple,
   advance: stillWorld,

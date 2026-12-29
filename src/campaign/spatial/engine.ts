@@ -704,8 +704,7 @@ export function advanceSpatialWorld(source: WorldState, chapter: SpatialChapterD
 export function createSpatialStage(chapter: SpatialChapterDefinition): CampaignStageDefinition {
   const segments: SegmentDefinition[] = chapter.scenes.map((scene) => ({
     id: scene.id, title: scene.title, goal: scene.goal, description: scene.goal, hints: scene.hints ?? ['', '', ''],
-    scene: { floors: scene.surfaces.map(({ from, to, y }) => ({ from, to, y })), ceiling: scene.ceiling !== undefined,
-      spatial: { bodies: scene.bodies, surfaces: scene.surfaces, ceiling: scene.ceiling } },
+    scene: { spatial: { bodies: scene.bodies, surfaces: scene.surfaces, ceiling: scene.ceiling } },
     enter: (previous) => {
       const hero = makeHero(scene.id, scene.hero?.location?.x ?? 0);
       Object.assign(hero, scene.hero ?? {});

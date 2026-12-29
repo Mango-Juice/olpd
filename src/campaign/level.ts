@@ -5,9 +5,7 @@ import type { SpatialBody, SpatialSurface } from "./spatial/types";
 
 /** Authored, bounded stage composition. Coordinates are world units, never UI data. */
 export interface SceneComposition {
-  floors: readonly { from: number; to: number; y: number }[];
-  ceiling?: boolean;
-  spatial?: { bodies: SpatialBody[]; surfaces: SpatialSurface[]; ceiling?: number };
+  spatial: { bodies: SpatialBody[]; surfaces: SpatialSurface[]; ceiling?: number };
 }
 
 export interface SegmentDefinition {
@@ -16,7 +14,7 @@ export interface SegmentDefinition {
   goal: string;
   description: string;
   hints: readonly [string, string, string];
-  scene?: SceneComposition;
+  scene: SceneComposition;
   /** Entry must preserve physical state when later rooms depend on it. */
   enter: (previous: WorldState | null) => WorldState;
   execute: ActionExecutor;

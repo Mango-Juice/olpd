@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { makeEntity, makeHero, makeWorld } from "../src/campaign/level";
 import { CampaignCanvas } from "../src/components/CampaignCanvas";
+import { FLAT_SCENE } from "./fixtures/simple-stage";
 
 function sceneWorld() {
   return makeWorld(4, "04-v2-ui", [
@@ -13,16 +14,13 @@ function sceneWorld() {
     makeEntity("exit", "짧은 출구", "04-v2-ui", 9, {
       properties: { kind: "exit", safe: true },
     }),
-    makeEntity("previous", "지난 장치", "04-v2-old", 3, {
-      properties: { kind: "handle", causeMapVisible: true },
-    }),
   ], makeHero("04-v2-ui", .5));
 }
 
 function renderCanvas(selectedEntityId?: string) {
   return renderToStaticMarkup(createElement(CampaignCanvas, {
     world: sceneWorld(),
-    scene: { floors: [{ from: 0, to: 10, y: 0 }] },
+    scene: FLAT_SCENE,
     title: "고요한 장면",
     reducedMotion: true,
     paused: true,
@@ -49,7 +47,6 @@ describe("campaign canvas scene-only inspection", () => {
     expect(html).toContain('aria-label="장면 속 물건"');
     expect(html).toContain("현재 장치");
     expect(html).toContain("짧은 출구");
-    expect(html).not.toContain("지난 장치");
     expect(html).not.toContain("캔버스 밖에 반복하지 않는 설명");
     expect(html).not.toContain("capacity");
     expect(html).not.toContain("unlistedInternalKey");

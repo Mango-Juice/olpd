@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { makeEntity, makeHero, makeWorld } from "../src/campaign/level";
 import type { StagePresentation } from "../src/campaign/run";
-import type { SpatialComposition, SpatialMotion } from "../src/campaign/spatial/types";
+import type { SceneComposition } from "../src/campaign/level";
+import type { SpatialMotion } from "../src/campaign/spatial/types";
 import { spatialCampaignHeroFrame, spatialMotionPoint } from "../src/render/animation";
-import { hitTestCampaignLayout, layoutCampaignActors, layoutCampaignEntities } from "../src/render/campaign-scene";
+import { hitTestCampaignLayout, layoutScene } from "../src/render/campaign-scene";
 import { projectSpatialPoint, spatialBodyRect, spatialSurfaceLine } from "../src/render/spatial-geometry";
 
-const scene: SpatialComposition = {
-  floors: [{ from: 0, to: 10, y: 0 }],
+const scene: SceneComposition = {
   spatial: {
     surfaces: [{ from: 0, to: 4, y: 0, z: 0 }, { from: 4, to: 8, y: 0, endY: 1, z: 1.4 }],
     bodies: [{ entity: "crate", width: 1.25, height: 1.1, depth: .8, kind: "solid", support: true }],
@@ -43,8 +43,7 @@ describe("spatial campaign rendering", () => {
     const world = makeWorld(2, "space", [makeEntity("crate", "짐상자", "space", 3.5,
       { location: { region: "space", x: 3.5, y: 0, z: 1.4 } })], makeHero("space", .8));
     world.actors.hero.location.z = 0;
-    const actor = layoutCampaignActors(world, scene)[0];
-    const crate = layoutCampaignEntities(world, scene)[0];
+    const { actors: [actor], entities: [crate] } = layoutScene(world, scene);
     const rect = spatialBodyRect(world, scene.spatial.bodies[0])!;
     expect(actor.y).toBe(400);
     expect(crate.y).toBe(358);
