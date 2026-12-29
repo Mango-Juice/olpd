@@ -2,9 +2,9 @@ import { roomsForRun, isRetiredChapterTail } from "./chapter-layout";
 import {
   CONFIG,
   OBSERVATIONS,
-  RULES_VERSION,
 } from "./content";
 import { copyInstruction, getRunHistory } from "./history";
+import { isInterpretation } from "./interpretation";
 import {
   appendMemory,
   consumeMemoryWrite,
@@ -28,13 +28,6 @@ import type {
 } from "./types";
 
 const RUN_PREFIX = "run";
-const ACTIONS = new Set<Action>(["advance", "jump", "duck", "detour"]);
-const OBSERVATION_IDS = new Set<ObservationId>(
-  Object.keys(OBSERVATIONS) as ObservationId[],
-);
-// The API rejects any result below 0.6 applicability certainty, so accepted uncertainty is at most 0.4.
-const MAX_ACCEPTED_UNCERTAINTY = 0.4;
-
 function createId(prefix: string): string {
   const random =
     typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -130,26 +123,6 @@ function signature(
   return `${room}:${observation}:${action}:${instructionId}`;
 }
 
-function assertValidInterpretation(interpretation: Interpretation): void {
-  if (
-    !ACTIONS.has(interpretation.action) ||
-    !Array.isArray(interpretation.appliesTo) ||
-    interpretation.appliesTo.some((id) => !OBSERVATION_IDS.has(id)) ||
-    new Set(interpretation.appliesTo).size !==
-      interpretation.appliesTo.length ||
-    !Number.isFinite(interpretation.uncertainty) ||
-    interpretation.uncertainty < 0 ||
-    interpretation.uncertainty > MAX_ACCEPTED_UNCERTAINTY ||
-    typeof interpretation.model !== "string" ||
-    !interpretation.model.trim() ||
-    interpretation.rulesVersion !== RULES_VERSION
-  ) {
-    throw new Error(
-      "AI 해석 결과가 현재 게임 규칙과 맞지 않아요. 문장을 다시 해석해 주세요.",
-    );
-  }
-}
-
 function hasSameAppliesTo(
   left: ObservationId[],
   right: ObservationId[],
@@ -221,7 +194,9 @@ export function addInstruction(
   if (!normalized) throw new Error("용사에게 남길 한 줄을 적어 주세요.");
   if ([...normalized].length > CONFIG.maxInstructionLength)
     throw new Error("한 줄은 80자까지 쓸 수 있어요.");
-  assertValidInterpretation(interpretation);
+  if (!isInterpretation(interpretation)) {
+    throw new Error("AI 해석 결과가 현재 게임 규칙과 맞지 않아요. 문장을 다시 해석해 주세요.");
+  }
 
   const conflictingInstruction = state.instructions.find(
     (instruction) =>

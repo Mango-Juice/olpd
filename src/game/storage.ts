@@ -17,6 +17,7 @@ import type {
   SaveData,
   Settings,
 } from "./types";
+import { isInterpretation } from "./interpretation";
 import { isRecord } from "./values";
 
 export const STORAGE_KEY = "one-line-per-death:save";
@@ -67,7 +68,6 @@ const PHASES = new Set([
   "practice",
   "cleared",
 ]);
-const MAX_ACCEPTED_UNCERTAINTY = 0.4;
 
 function characterCount(value: string): number {
   return [...value].length;
@@ -89,27 +89,6 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
 }
 
-function validInterpretation(value: unknown): boolean {
-  if (
-    !isRecord(value) ||
-    !ACTIONS.has(value.action as Action) ||
-    !Array.isArray(value.appliesTo)
-  )
-    return false;
-  if (!value.appliesTo.every((id) => OBSERVATION_IDS.has(id as ObservationId)))
-    return false;
-  if (new Set(value.appliesTo).size !== value.appliesTo.length) return false;
-  return (
-    typeof value.uncertainty === "number" &&
-    Number.isFinite(value.uncertainty) &&
-    value.uncertainty >= 0 &&
-    value.uncertainty <= MAX_ACCEPTED_UNCERTAINTY &&
-    isNonEmptyString(value.model) &&
-    value.model.trim().length > 0 &&
-    value.rulesVersion === RULES_VERSION
-  );
-}
-
 function validInstruction(value: unknown): value is Instruction {
   return (
     isRecord(value) &&
@@ -117,7 +96,7 @@ function validInstruction(value: unknown): value is Instruction {
     isNonEmptyString(value.text) &&
     characterCount(value.text) <= 80 &&
     isInteger(value.createdAt) &&
-    validInterpretation(value.interpretation)
+    isInterpretation(value.interpretation)
   );
 }
 
