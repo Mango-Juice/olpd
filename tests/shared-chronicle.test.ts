@@ -39,13 +39,7 @@ function action(id: string, repeated: boolean): ChronicleEntry<string> {
     description: "무사히 지나갔어요.",
     outcome: "safe",
     repeated,
-    replay: {
-      id,
-      title: "첫 장면",
-      quote: instruction.text,
-      description: "무사히 지나갔어요.",
-      payload: id,
-    },
+    replay: id,
   };
 }
 
