@@ -1,4 +1,5 @@
 import { chromium, expect } from '@playwright/test';
+import { enterChapter } from './lib/campaign-page';
 
 // Delayed requests are explicit transport fixtures, not live model accuracy checks.
 const browser = await chromium.launch();
@@ -16,8 +17,7 @@ try {
       try {
         await page.goto(`http://localhost:5173/${chapter === 2 ? '?qa=1' : ''}`);
         if (chapter === 1) await page.getByRole('button', { name: '이야기 SKIP', exact: true }).click();
-        else await page.locator('.roadmap-stop').filter({ has: page.getByRole('heading', { name: '비에 잠긴 회랑', exact: true }) })
-          .getByRole('button', { name: /들어가기|이어 걷기/ }).click();
+        else await enterChapter(page);
         const input = page.locator(chapter === 1 ? '#instruction' : '#campaign-instruction');
         await input.fill('짐상자가 보이면 점프해');
         await page.evaluate(() => document.fonts.ready);

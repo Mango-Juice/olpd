@@ -45,6 +45,13 @@ describe("portable public entity bindings", () => {
       .toMatchObject({ outcome: "clarification", actions: [] });
   });
 
+  it("keeps a literal rule dormant while its object is in another scene", () => {
+    const world = makeWorld(2, "02-next", [makeEntity("door", "문", "02-next", 2)]);
+    const rule = (target: string): InstructionProgram => ({ ...portable(), bindings: undefined, body: { kind: "until",
+      condition: { kind: "visible", entity: target }, body: { kind: "action", actor: "hero", verb: "hold", target } } });
+    expect(resolveProgramBindings(world, rule("door")).kind).toBe("resolved");
+    expect(resolveProgramBindings(world, rule("missing")).kind).toBe("dormant");
+  });
   it("rebinds top-level and nested predicate owners together with action roles", () => {
     const old = portable();
     old.condition = { kind: "property", entity: "old-box", property: "blocksPath", comparison: "eq", value: true, source: "visible" };

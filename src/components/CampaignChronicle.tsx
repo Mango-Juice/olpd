@@ -5,7 +5,8 @@ import { stageSummary } from "../campaign/catalog";
 import { playSound } from "../game/audio";
 import type { Settings } from "../game/types";
 import { CampaignCanvas } from "./CampaignCanvas";
-import Chronicle, {
+import {
+  Chronicle,
   groupChronicleEntries,
   type ChronicleEntry,
   type ChronicleViewModel,
@@ -50,23 +51,16 @@ export function buildCampaignChronicleModel(
         const quote = instructionId ? instructionText.get(instructionId) ?? "기록에 남은 지시"
           : events.some((event) => event.actor && event.verb === "move") ? "이전 기록의 자동 이동"
             : presentation.outcome === "blocked" ? "지시 없이 멈춤" : "장면의 변화";
-        const description = events.map((event) => event.reason).join(" ");
         return [{
           id: presentation.id,
           kind: "action",
           life: entry.life,
           title,
           quote,
-          description,
+          description: events.map((event) => event.reason).join(" "),
           outcome: presentation.outcome,
           repeated: presentation.repeated && presentation.outcome === "safe",
-          replay: {
-            id: presentation.id,
-            title,
-            quote,
-            description,
-            payload: presentation,
-          },
+          replay: presentation,
         }];
       }
 
@@ -135,20 +129,20 @@ export function CampaignChronicle({
           model={model}
           settings={settings}
           musicStageId={summary.slug}
-          renderReplay={({ replay, nonce, paused, reducedMotion, onPlaybackEnd }) => {
-            const segmentId = replay.payload.before.segmentId;
+          renderReplay={({ replay, nonce, paused, onPlaybackEnd }) => {
+            const segmentId = replay.before.segmentId;
             const displayIndex = stage.segments.findIndex((segment) => segment.id === segmentId);
             const segment = stage.segments[displayIndex];
             return (
               <CampaignCanvas
                 key={nonce}
-                world={replay.payload.after}
+                world={replay.after}
                 scene={segment?.scene}
                 title={segment?.title ?? model.title}
                 displayNumber={displayIndex < 0 ? undefined : displayIndex + 1}
-                reducedMotion={reducedMotion}
+                reducedMotion={settings.reducedMotion}
                 paused={paused}
-                presentation={replay.payload}
+                presentation={replay}
                 onPlaybackEnd={onPlaybackEnd}
                 onSound={(cue) => playSound(cue, settings.muted)}
               />
@@ -159,5 +153,3 @@ export function CampaignChronicle({
     </Modal>
   );
 }
-
-export default CampaignChronicle;

@@ -1,0 +1,31 @@
+.play-footer-actions .subtle {
+  font-size: 12px;
+}
+.scene-caption .play-contact-hint {
+  display: block;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #52664b30;
+  color: #40573d;
+  font-size: 13px;
+  line-height: 1.6;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.play-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 16px;
+}
+.chapter-learning-hint {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--mint, #a5d8be);
+  border-radius: 0 8px 8px 0;
+  background: rgba(165, 216, 190, 0.08);
+  color: var(--text, #ece9dd);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}

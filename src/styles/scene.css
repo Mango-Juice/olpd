@@ -1,0 +1,77 @@
+.scene-frame {
+  position: relative;
+  background: #202334;
+  border: 1px solid #ffffff17;
+  border-radius: 13px;
+  overflow: hidden;
+  box-shadow: 0 22px 65px #05081044;
+}
+.scene-head {
+  position: absolute;
+  z-index: 2;
+  top: 20px;
+  left: 23px;
+  right: 23px;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  pointer-events: none;
+}
+.scene-head .room-tag {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #cfb995;
+}
+.scene-head h2 {
+  font-weight: 500;
+  font-size: 15px;
+  margin: 6px 0;
+  color: #e6e1d9;
+  text-shadow: 0 1px 6px #111;
+}
+.scene-head .chapter-number {
+  color: #d7c19b;
+  font-family: "Gowun Batang", serif;
+  font-size: 13px;
+}
+.canvas-holder {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  background: #1b1d2d;
+  aspect-ratio: 1.92;
+}
+.canvas-holder canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.scene-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 20px;
+  background: #16192799;
+  border-top: 1px solid #ffffff08;
+  font-size: 11px;
+  color: #8f96ac;
+  align-items: center;
+}
+.scene-foot span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.scene-foot i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  background: #a5be91;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #b7d79555;
+}
+.scene-foot button {
+  background: transparent;
+  color: #c3c8cf;
+  font-size: 12px;
+}

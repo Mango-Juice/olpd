@@ -7,7 +7,6 @@ interface PlayCommandOptions<T> {
   blocked: boolean;
   interpret: (text: string, signal: AbortSignal) => Promise<T>;
   execute: (value: T, text: string) => Promise<boolean | void>;
-  onSuccess?: () => void;
   onStart?: () => void;
 }
 
@@ -52,7 +51,6 @@ export function usePlayCommand<T>(options: PlayCommandOptions<T>) {
       const saved = await current.execute(value, text);
       if (token !== generation.current || controller.signal.aborted) return;
       if (saved === false) throw new Error('기록하지 못해 출발을 멈췄어요. 쓴 문장은 그대로예요.');
-      current.onSuccess?.();
     } catch (cause) {
       if (token === generation.current) setError(timedOut
         ? '응답이 늦어 출발을 멈췄어요. 쓴 문장은 그대로예요. 다시 시도해 주세요.'

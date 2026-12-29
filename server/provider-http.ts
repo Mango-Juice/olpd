@@ -2,7 +2,7 @@ import { ApiError } from "./errors.js";
 
 export const PROVIDER_RESPONSE_LIMIT_BYTES = 128 * 1024;
 
-export interface ProviderJsonOptions {
+interface ProviderJsonOptions {
   url: string;
   apiKey: string;
   body: string;
@@ -14,7 +14,7 @@ export interface ProviderJsonOptions {
   cancelMessage?: string;
 }
 
-export interface ProviderJsonResult {
+interface ProviderJsonResult {
   payload: unknown;
   latencyMs: number;
 }

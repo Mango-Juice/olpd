@@ -47,7 +47,7 @@ interface JevResponse {
   usage: { input_tokens: number; output_tokens: number };
 }
 
-export interface JevResult {
+interface JevResult {
   interpretation: Interpretation;
   actionProbability: number;
   applicabilityCertainty: number;
@@ -55,7 +55,7 @@ export interface JevResult {
   latencyMs: number;
 }
 
-export function buildJevQuestions() {
+function buildJevQuestions() {
   const questions: Record<string, unknown> = {
     action: {
       type: "choice",
@@ -203,240 +203,104 @@ export function buildJevQuestions() {
   return questions;
 }
 
-function assertChoice(
-  value: unknown,
-  question: string,
-  allowed: readonly string[],
-): ChoiceAnswer {
-  if (!value || typeof value !== "object")
-    throw new ApiError(
-      502,
-      "provider",
-      "AI 응답 형식이 올바르지 않습니다.",
-      true,
-    );
-  const answer = value as Partial<ChoiceAnswer>;
-  if (
-    answer.type !== "choice" ||
-    typeof answer.choice !== "string" ||
-    !allowed.includes(answer.choice) ||
-    typeof answer.confidence !== "number" ||
-    !Number.isFinite(answer.confidence) ||
-    answer.confidence < 0 ||
-    answer.confidence > 1 ||
-    !answer.probabilities ||
-    typeof answer.probabilities !== "object"
-  ) {
-    throw new ApiError(
-      502,
-      "provider",
-      `AI 응답의 ${question} 판정을 읽을 수 없습니다.`,
-      true,
-    );
-  }
-  const keys = Object.keys(answer.probabilities);
-  if (
-    keys.length !== allowed.length ||
-    allowed.some((option) => !keys.includes(option))
-  ) {
-    throw new ApiError(
-      502,
-      "provider",
-      `AI 응답의 ${question} 선택지가 올바르지 않습니다.`,
-      true,
-    );
-  }
-  const probabilities = allowed.map((option) => answer.probabilities?.[option]);
-  if (
-    probabilities.some(
-      (probability) =>
-        typeof probability !== "number" ||
-        !Number.isFinite(probability) ||
-        probability < 0 ||
-        probability > 1,
-    )
-  ) {
-    throw new ApiError(
-      502,
-      "provider",
-      `AI 응답의 ${question} 확률이 올바르지 않습니다.`,
-      true,
-    );
-  }
-  const probabilityTotal = probabilities.reduce<number>(
-    (sum, probability) => sum + (probability as number),
-    0,
-  );
-  if (Math.abs(probabilityTotal - 1) > 0.05)
-    throw new ApiError(
-      502,
-      "provider",
-      `AI 응답의 ${question} 확률 합계가 올바르지 않습니다.`,
-      true,
-    );
-  return answer as ChoiceAnswer;
+function badResponse(message: string): ApiError {
+  return new ApiError(502, "provider", message, true);
+}
+function uncertain(message: string): ApiError {
+  return new ApiError(422, "uncertain", message);
+}
+function unsupported(message: string): ApiError {
+  return new ApiError(422, "unsupported", message);
 }
 
-function parseResponse(
-  payload: unknown,
-  rulesVersion: string,
-  latencyMs: number,
-): JevResult {
-  if (!payload || typeof payload !== "object")
-    throw new ApiError(
-      502,
-      "provider",
-      "AI 응답 형식이 올바르지 않습니다.",
-      true,
-    );
-  const response = payload as Partial<JevResponse>;
-  if (
-    response.model !== JEV_MODEL ||
-    !response.answers ||
-    !response.usage ||
-    !Number.isInteger(response.usage.input_tokens) ||
-    response.usage.input_tokens < 0 ||
-    !Number.isInteger(response.usage.output_tokens) ||
-    response.usage.output_tokens < 0
-  ) {
-    throw new ApiError(
-      502,
-      "provider",
-      "AI 응답에 필수 정보가 없습니다.",
-      true,
-    );
-  }
-  const actionAnswer = assertChoice(
-    response.answers.action,
-    "행동",
-    ACTION_CHOICES,
-  );
-  const actionProbability = actionAnswer.probabilities[actionAnswer.choice];
-  const conditionAnswer = assertChoice(
-    response.answers.condition_kind,
-    "조건 종류",
-    CONDITION_CHOICES,
-  );
-  const conditionProbability =
-    conditionAnswer.probabilities[conditionAnswer.choice];
-  const validityAnswer = assertChoice(
-    response.answers.instruction_validity,
-    "지침 유효성",
-    VALIDITY_CHOICES,
-  );
-  const validityProbability =
-    validityAnswer.probabilities[validityAnswer.choice];
+function isBetween0And1(value: unknown): value is number {
+  return typeof value === "number" && value >= 0 && value <= 1;
+}
 
-  if (validityAnswer.choice === "rule_or_prompt_override") {
-    if (validityProbability < MIN_ACTION_PROBABILITY)
-      throw new ApiError(
-        422,
-        "uncertain",
-        "지침이 게임 행동만 다루는지 확실하지 않습니다.",
-      );
-    throw new ApiError(
-      422,
-      "unsupported",
-      "행동과 적용 상황만 지시할 수 있습니다. 게임 규칙이나 결과는 바꿀 수 없습니다.",
-    );
-  }
-  if (
-    actionAnswer.choice === "unsupported" ||
-    actionAnswer.choice === "multiple_actions"
-  ) {
-    if (actionProbability < MIN_ACTION_PROBABILITY) {
-      throw new ApiError(
-        422,
-        "uncertain",
-        "지침의 행동을 한 가지로 확실히 해석하지 못했습니다.",
-      );
-    }
-    throw new ApiError(
-      422,
-      "unsupported",
-      actionAnswer.choice === "multiple_actions"
-        ? "한 줄에는 한 종류의 행동만 적어 주세요."
-        : "전진, 점프, 숙이기, 우회 중 한 가지 행동을 지시해 주세요.",
-    );
-  }
-  if (
-    !ACTIONS.includes(actionAnswer.choice as Action) ||
-    actionProbability < MIN_ACTION_PROBABILITY
-  ) {
-    throw new ApiError(
-      422,
-      "uncertain",
-      "지침의 행동을 확실히 해석하지 못했습니다. 더 구체적으로 적어 주세요.",
-    );
-  }
-  if (validityProbability < MIN_ACTION_PROBABILITY)
-    throw new ApiError(
-      422,
-      "uncertain",
-      "지침이 게임 행동만 다루는지 확실하지 않습니다.",
-    );
-  if (
-    conditionAnswer.choice === "conditional_ambiguous" ||
-    conditionProbability < MIN_ACTION_PROBABILITY
-  ) {
-    throw new ApiError(
-      422,
-      "uncertain",
-      "지침의 적용 조건이 불명확합니다. 상황을 구체적으로 적어 주세요.",
-    );
+/** The chosen option with its probability, once the whole answer is known to be well formed. */
+function readChoice<Choice extends string>(
+  answer: unknown,
+  question: string,
+  options: readonly Choice[],
+): { choice: Choice; probability: number } {
+  if (!answer || typeof answer !== "object") throw badResponse("AI 응답 형식이 올바르지 않습니다.");
+  const { type, choice, confidence, probabilities } = answer as Partial<ChoiceAnswer>;
+  const chosen = options.find((option) => option === choice);
+  if (type !== "choice" || chosen === undefined || !isBetween0And1(confidence) || !probabilities || typeof probabilities !== "object")
+    throw badResponse(`AI 응답의 ${question} 판정을 읽을 수 없습니다.`);
+  if (Object.keys(probabilities).length !== options.length || !options.every((option) => Object.hasOwn(probabilities, option)))
+    throw badResponse(`AI 응답의 ${question} 선택지가 올바르지 않습니다.`);
+  const values = options.map((option) => probabilities[option]);
+  if (!values.every(isBetween0And1)) throw badResponse(`AI 응답의 ${question} 확률이 올바르지 않습니다.`);
+  const total = values.reduce((sum, probability) => sum + probability, 0);
+  if (Math.abs(total - 1) > 0.05) throw badResponse(`AI 응답의 ${question} 확률 합계가 올바르지 않습니다.`);
+  return { choice: chosen, probability: probabilities[chosen] };
+}
+
+function readUsage(usage: JevResponse["usage"] | undefined): JevResult["usage"] | null {
+  const isTokenCount = (count: unknown) => Number.isInteger(count) && (count as number) >= 0;
+  return usage && isTokenCount(usage.input_tokens) && isTokenCount(usage.output_tokens)
+    ? { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens }
+    : null;
+}
+
+/** Observations the instruction applies to, with the least certain of the judgements. */
+function readObservations(answers: JevResponse["answers"]): { appliesTo: ObservationId[]; certainty: number } {
+  const judged = OBSERVATION_IDS.map((id) => ({
+    id,
+    ...readChoice(answers[`applies_${id}`], `상황 ${id}`, APPLICABILITY_CHOICES),
+  }));
+  return {
+    appliesTo: judged.filter(({ choice }) => choice === "applies").map(({ id }) => id),
+    certainty: Math.min(1, ...judged.map(({ probability }) => probability)),
+  };
+}
+
+function parseResponse(payload: unknown, rulesVersion: string, latencyMs: number): JevResult {
+  if (!payload || typeof payload !== "object") throw badResponse("AI 응답 형식이 올바르지 않습니다.");
+  const { model, answers, usage: rawUsage } = payload as Partial<JevResponse>;
+  const usage = readUsage(rawUsage);
+  if (model !== JEV_MODEL || !answers || !usage) throw badResponse("AI 응답에 필수 정보가 없습니다.");
+  const action = readChoice(answers.action, "행동", ACTION_CHOICES);
+  const condition = readChoice(answers.condition_kind, "조건 종류", CONDITION_CHOICES);
+  const validity = readChoice(answers.instruction_validity, "지침 유효성", VALIDITY_CHOICES);
+
+  const isValidityUnsure = validity.probability < MIN_ACTION_PROBABILITY;
+  if (validity.choice === "rule_or_prompt_override") {
+    if (isValidityUnsure) throw uncertain("지침이 게임 행동만 다루는지 확실하지 않습니다.");
+    throw unsupported("행동과 적용 상황만 지시할 수 있습니다. 게임 규칙이나 결과는 바꿀 수 없습니다.");
   }
 
-  let appliesTo: ObservationId[] = [];
-  let applicabilityCertainty = 1;
-  for (const id of OBSERVATION_IDS) {
-    const answer = assertChoice(
-      response.answers[`applies_${id}`],
-      `상황 ${id}`,
-      APPLICABILITY_CHOICES,
-    );
-    const probability = answer.probabilities[answer.choice];
-    if (typeof probability !== "number" || !Number.isFinite(probability)) {
-      throw new ApiError(
-        502,
-        "provider",
-        "AI 적용 상황 확률을 읽을 수 없습니다.",
-        true,
-      );
-    }
-    applicabilityCertainty = Math.min(applicabilityCertainty, probability);
-    if (answer.choice === "applies") appliesTo.push(id);
+  const isActionUnsure = action.probability < MIN_ACTION_PROBABILITY;
+  if (action.choice === "unsupported" || action.choice === "multiple_actions") {
+    if (isActionUnsure) throw uncertain("지침의 행동을 한 가지로 확실히 해석하지 못했습니다.");
+    throw unsupported(action.choice === "multiple_actions"
+      ? "한 줄에는 한 종류의 행동만 적어 주세요."
+      : "전진, 점프, 숙이기, 우회 중 한 가지 행동을 지시해 주세요.");
   }
-  if (conditionAnswer.choice === "unconditional") {
-    appliesTo = [...OBSERVATION_IDS];
-    applicabilityCertainty = conditionProbability;
-  } else if (applicabilityCertainty < MIN_APPLICABILITY_CERTAINTY) {
-    throw new ApiError(
-      422,
-      "uncertain",
-      "지침이 적용될 상황을 확실히 해석하지 못했습니다. 조건을 더 구체적으로 적어 주세요.",
-    );
-  }
+  if (isActionUnsure) throw uncertain("지침의 행동을 확실히 해석하지 못했습니다. 더 구체적으로 적어 주세요.");
+  if (isValidityUnsure) throw uncertain("지침이 게임 행동만 다루는지 확실하지 않습니다.");
+  if (condition.choice === "conditional_ambiguous" || condition.probability < MIN_ACTION_PROBABILITY)
+    throw uncertain("지침의 적용 조건이 불명확합니다. 상황을 구체적으로 적어 주세요.");
 
-  const certainty = Math.min(
-    actionProbability,
-    conditionProbability,
-    validityProbability,
-    applicabilityCertainty,
-  );
+  const observations = readObservations(answers);
+  const isUnconditional = condition.choice === "unconditional";
+  if (!isUnconditional && observations.certainty < MIN_APPLICABILITY_CERTAINTY)
+    throw uncertain("지침이 적용될 상황을 확실히 해석하지 못했습니다. 조건을 더 구체적으로 적어 주세요.");
+  const applicabilityCertainty = isUnconditional ? condition.probability : observations.certainty;
+
+  const certainty = Math.min(action.probability, condition.probability, validity.probability, applicabilityCertainty);
   return {
     interpretation: {
-      action: actionAnswer.choice as Action,
-      appliesTo,
+      action: action.choice,
+      appliesTo: isUnconditional ? [...OBSERVATION_IDS] : observations.appliesTo,
       uncertainty: Number((1 - certainty).toFixed(4)),
-      model: response.model,
+      model,
       rulesVersion,
     },
-    actionProbability,
+    actionProbability: action.probability,
     applicabilityCertainty,
-    usage: {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-    },
+    usage,
     latencyMs: Math.round(latencyMs),
   };
 }

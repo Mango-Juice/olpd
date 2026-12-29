@@ -1,34 +1,13 @@
 import { chromium, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
-import { addInstruction } from "../src/game/core";
-import { makeSave } from "../src/game/storage";
-import {
-  createFirstForkDeathSave,
-  FIXTURE_INSTRUCTIONS,
-  runUntilTerminal,
-} from "./browser-fixtures";
+import { createClearedSave, createFirstForkDeathSave } from "./browser-fixtures";
 import { installChapterOneBrowserHarness } from "./chapter-one-browser-harness";
 const base = process.env.APP_URL ?? "http://localhost:5173";
 const label = process.env.CHECK_LABEL ?? "local";
 await mkdir("artifacts", { recursive: true });
 const deadFixture = createFirstForkDeathSave("browser-notebook-dead-fixture");
 const deadSave = JSON.stringify(deadFixture);
-const clearState = runUntilTerminal(
-  addInstruction(
-    deadFixture.state,
-    FIXTURE_INSTRUCTIONS[4].text,
-    FIXTURE_INSTRUCTIONS[4].interpretation,
-  ),
-);
-expect(clearState.phase).toBe("cleared");
-const clearSave = JSON.stringify(
-  makeSave(clearState, {
-    writer: "browser-notebook-clear-fixture",
-    tutorialCompleted: true,
-    settings: { muted: true, reducedMotion: true },
-    savedAt: 2,
-  }),
-);
+const clearSave = JSON.stringify(createClearedSave("browser-notebook-clear-fixture"));
 const browser = await chromium.launch();
 const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
@@ -74,31 +53,18 @@ try {
       name: /한 줄 더 쓰지 않고 다시 출발|입구에서 다시 출발/,
     })
     .click();
+  // Only the ceiling line is left, so nothing applies at the entrance and the hero waits there.
   await expect(
-    page.getByRole("button", {
-      name: /한 줄 더 쓰지 않고 다시 출발|입구에서 다시 출발/,
-    }),
+    page.getByRole("button", { name: "부활하고 · +1데스" }),
   ).toBeVisible({ timeout: 20000 });
   const after = await state();
-  expect(after.lastEvent.observation).toBe("pit");
-  expect(after.lastEvent.outcome).toBe("death");
-  expect(after.deaths).toBe(4);
+  expect(after.phase).toBe("blocked");
+  expect(after.deaths).toBe(initial.deaths);
   expect(after.penaltyDeaths).toBe(3);
   await page.screenshot({
     path: `artifacts/${label}-mobile-deletion.png`,
     fullPage: true,
   });
-  await page.goto(`${base}/?challenge=new`);
-  await page.getByRole("button", { name: "새 모험 시작" }).click();
-  expect((await state()).deaths).toBe(0);
-  expect((await state()).instructions).toHaveLength(0);
-  expect(
-    await page.evaluate(() =>
-      Object.keys(localStorage).some((k) =>
-        k.startsWith("one-line-per-death:save.recovery."),
-      ),
-    ),
-  ).toBe(true);
   await page.getByRole("button", { name: "설정", exact: true }).click();
   await page.getByLabel("배경음악·효과음 끄기").check();
   await page.getByLabel("움직임과 장식 효과 줄이기").check();
@@ -126,8 +92,7 @@ try {
     "two erasers then +3 atomic penalty",
     "penalty does not grant new writing chance",
     "penalty survives refresh once",
-    "deleting jump rules changes earlier pit outcome",
-    "shared link starts a new run without completed archive accumulation",
+    "deleting the advance rule leaves the hero waiting at the entrance",
     "mute/reduced-motion persistence",
     "mobile clear restore and actual clipboard share",
   ];

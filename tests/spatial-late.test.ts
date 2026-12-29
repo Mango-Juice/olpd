@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SPATIAL_LATE_DEFINITIONS, SPATIAL_LATE_STAGES } from '../src/campaign/spatial/late';
 import { SPATIAL_LATE_CASES } from './fixtures/spatial-intents/late';
-import { advanceSpatialWorld, executeSpatialAction, spatialCondition } from '../src/campaign/spatial/engine';
+import { advanceSpatialWorld } from '../src/campaign/spatial/dynamics';
+import { executeSpatialAction } from '../src/campaign/spatial/actions';
+import { spatialCondition } from '../src/campaign/spatial/conditions';
 import type { PhysicalAction, WorldState } from '../src/campaign/types';
 import type { SpatialChapterDefinition } from '../src/campaign/spatial/types';
 
@@ -38,7 +40,6 @@ describe('late spatial chapters use common geometry and state', () => {
         expect(scene.id).toBe(`${String(definition.id).padStart(2, '0')}-v2-${index + 1}`);
         expect(scene.entities.length, scene.id).toBeLessThanOrEqual(4);
         expect(scene.entities.length, scene.id).toBeGreaterThanOrEqual(3);
-        expect(scene.entities.some((entity) => entity.id === scene.defaultTarget), scene.id).toBe(true);
         for (const surface of scene.surfaces) {
           expect(surface.from, scene.id).toBeGreaterThanOrEqual(0);
           expect(surface.to, scene.id).toBeLessThanOrEqual(10);
@@ -77,7 +78,7 @@ describe('late spatial chapters use common geometry and state', () => {
     expect(fork.routes?.leftBridge?.some((point) => (point.z ?? 0) < 0)).toBe(true);
     expect(symbols.routes?.triangle?.some((point) => (point.z ?? 0) > 0)).toBe(true);
     expect(symbols.routes?.circle?.some((point) => (point.z ?? 0) < 0)).toBe(true);
-    expect(8.2 - 4.7).toBeGreaterThan(2.6);
+    expect(drive(enter(8, 2), chapter(8), action('hero', 'jump', 'island')).outcome).not.toBe('done');
     expect(drive(enter(8, 2), chapter(8), action('hero', 'move', 'island')).outcome).toBe('failure');
     expect(drive(enter(8, 2), chapter(8), action('hero', 'move', 'rightBridge')).outcome).toBe('done');
     expect(drive(enter(8, 5), chapter(8), action('hero', 'move', 'exit')).outcome).toBe('failure');

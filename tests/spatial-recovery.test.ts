@@ -1,37 +1,20 @@
 import { expect, it } from "vitest";
 import { campaignAuthority } from "../src/campaign/authority";
-import type { CampaignStageDefinition } from "../src/campaign/level";
 import { createCampaignState } from "../src/campaign/progress";
-import { CampaignRepository, type CampaignDocumentStore, type CampaignDocumentMutation, type CampaignRepositoryResult, type CampaignRecoveryRecord } from "../src/campaign/repository";
+import { CampaignRepository } from "../src/campaign/repository";
+import type { CampaignRecoveryRecord } from "../src/campaign/repository-contract";
 import { createStageRun } from "../src/campaign/run";
 import { parseStageRun } from "../src/campaign/run-validation";
 import type { WorldEvent } from "../src/campaign/types";
-import { RAIN_INTRO, RAIN_PRACTICE } from "./fixtures/campaign-worlds/rain";
+import { SIMPLE_SEGMENT, SIMPLE_STAGE } from "./fixtures/simple-stage";
+import { assertOk } from "./fixtures/assert-ok";
+import { MemoryDocumentStore } from "./fixtures/memory-document-store";
 
-class MemoryDocumentStore implements CampaignDocumentStore {
-  current: unknown = null;
-  async read(): Promise<CampaignRepositoryResult<unknown | null>> {
-    return { ok: true, value: structuredClone(this.current) };
-  }
-  async mutate<Result>(transform: (current: unknown | null) => CampaignRepositoryResult<CampaignDocumentMutation<Result>>): Promise<CampaignRepositoryResult<Result>> {
-    const result = transform(structuredClone(this.current));
-    if (result.ok) this.current = structuredClone(result.value.document);
-    return result.ok ? { ok: true, value: result.value.result } : result;
-  }
-}
-
-const stage: CampaignStageDefinition = {
-  id: 2,
-  title: "spatial fixture",
-  contentRevision: "spatial-v1",
-  practice: RAIN_PRACTICE,
-  segments: Array.from({ length: 5 }, (_, index) => ({ ...RAIN_INTRO, id: `02-${index + 1}` })),
-  story: { afterSegment: "02-1", object: "fixture", text: "" },
-};
+const stage = { ...SIMPLE_STAGE, contentRevision: "spatial-v1" as const };
 const authority = campaignAuthority((id) => id === 2 ? stage : null);
 const reference = { stageId: 2 as const, runId: "old-two" };
 function oldActivePayload() {
-  return { kind: "world" as const, run: createStageRun(reference.runId, RAIN_INTRO.enter(null)) };
+  return { kind: "world" as const, run: createStageRun(reference.runId, SIMPLE_SEGMENT.enter(null)) };
 }
 function v3Root(payload = oldActivePayload()) {
   const state = createCampaignState("old-writer");
@@ -47,8 +30,7 @@ it("moves a v3 shared-v1 active run into exact raw recovery, then loads a new v5
   store.current = structuredClone(root);
   const repository = new CampaignRepository(authority, { documentStore: store, legacyStorage: null, legacyArchiveReader: null });
   const migrated = await repository.loadOrCreate("new-writer");
-  expect(migrated.ok).toBe(true);
-  if (!migrated.ok) return;
+  assertOk(migrated);
   expect((store.current as { version: number }).version).toBe(5);
   expect(migrated.value.state.stages[0].completion).toEqual(root.state.stages[0].completion);
   expect(migrated.value.state.stages[1].activeRun).toBeNull();
@@ -58,14 +40,13 @@ it("moves a v3 shared-v1 active run into exact raw recovery, then loads a new v5
   expect(migrated.value.recoveries[0].payload).toEqual(root.activeRuns[0].payload);
   expect(payload).toEqual(root.activeRuns[0].payload);
 
-  const fresh = createStageRun("new-two", RAIN_INTRO.enter(null), stage.contentRevision);
+  const fresh = createStageRun("new-two", SIMPLE_SEGMENT.enter(null), stage.contentRevision);
   const saved = await repository.saveActiveRun({ kind: "world", run: fresh }, {
     writer: "new-writer", expected: { writer: migrated.value.state.writer, revision: migrated.value.state.revision },
   });
   expect(saved.ok).toBe(true);
   const reloaded = await repository.loadOrCreate("another-writer");
-  expect(reloaded.ok).toBe(true);
-  if (!reloaded.ok) return;
+  assertOk(reloaded);
   expect(reloaded.value.activeRuns[0]?.run).toMatchObject({ kind: "world", run: { id: "new-two", contentRevision: "spatial-v1" } });
   expect(reloaded.value.recoveries[0].payload).toEqual(payload);
 });
@@ -76,8 +57,7 @@ it("continues migrating a v2 quiet-v1 root directly to v5", async () => {
   const store = new MemoryDocumentStore();
   store.current = { ...root, version: 2, activeRuns: [{ reference, payload }], recoveries: undefined };
   const migrated = await new CampaignRepository(authority, { documentStore: store, legacyStorage: null, legacyArchiveReader: null }).loadOrCreate("new-writer");
-  expect(migrated.ok).toBe(true);
-  if (!migrated.ok) return;
+  assertOk(migrated);
   expect((store.current as { version: number }).version).toBe(5);
   expect(migrated.value.recoveries[0].payload).toEqual(payload);
   expect(migrated.value.state.stages[1].activeRun).toBeNull();
@@ -101,8 +81,7 @@ it("preserves a v3 shared-v1 completion and previous v2 recovery without grantin
   const store = new MemoryDocumentStore();
   store.current = structuredClone(root);
   const migrated = await new CampaignRepository(authority, { documentStore: store, legacyStorage: null, legacyArchiveReader: null }).loadOrCreate("new-writer");
-  expect(migrated.ok).toBe(true);
-  if (!migrated.ok) return;
+  assertOk(migrated);
   expect(store.current).not.toHaveProperty("archives");
   expect(migrated.value.state.stages[1].completion).toEqual({ run: reference, completedAt: 29, source: "content-recovery" });
   expect(migrated.value.state.stages[1].bestScore).toBe(0);

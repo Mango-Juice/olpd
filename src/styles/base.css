@@ -1,0 +1,61 @@
+:root {
+  /* Preserve the authored dungeon/paper palette under browser auto-darkening. */
+  color-scheme: only light;
+  font-size: 14px;
+  font-family: "Noto Sans KR Variable", sans-serif;
+  color: #e7e7e9;
+  background: #171a26;
+  font-synthesis: none;
+  font-weight: 400;
+  --mint: #b9cfaa;
+  --paper: #f1ebdb;
+  --ink: #46453e;
+  --muted: #979cae;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  background: radial-gradient(ellipse at 30% 10%, #2b2c424f, transparent 65%);
+  min-height: 100vh;
+}
+button,
+textarea,
+input {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  transition: background 0.18s,
+    transform 0.16s,
+    box-shadow 0.18s;
+  border: 0;
+}
+button:active:not(:disabled) {
+  transform: translateY(2px);
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+button:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 3px solid #d5a675;
+  outline-offset: 4px;
+}
+a {
+  color: inherit;
+}
+button svg {
+  vertical-align: middle;
+}
+textarea {
+  resize: vertical;
+}
+::selection {
+  background: #91a47e;
+  color: #101e13;
+}

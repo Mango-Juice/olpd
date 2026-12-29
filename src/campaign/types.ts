@@ -33,7 +33,7 @@ export interface Actor {
   /** Persisted traversal cursor for an explicitly selected physical path. */
   route?: { target: EntityId; next: number };
 }
-export interface Fact {
+interface Fact {
   entity: EntityId;
   property: string;
   value: Scalar;
@@ -65,7 +65,7 @@ export interface EntityReference {
   source: "visible" | "remembered";
 }
 export type ActionReferenceRole = "target" | "destination" | "instrument";
-export interface EntityBinding {
+interface EntityBinding {
   kind: "public-kind";
   value: string;
 }
@@ -96,7 +96,7 @@ export interface InstructionProgram {
   /** Literal IDs from the interpretation scene that may rebind by public meaning. */
   bindings?: Record<EntityId, EntityBinding>;
   condition?: Predicate;
-  /** Explicit guard rules may interrupt lower priority programs at atomic boundaries. */
+  /** Kept so older saves still parse. It does not affect which line runs. */
   guard: boolean;
   body: ProgramNode;
 }

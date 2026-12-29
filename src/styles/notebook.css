@@ -1,0 +1,147 @@
+.paper {
+  position: relative;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 4px 10px 10px 4px;
+  min-height: 529px;
+  padding: 29px 25px 22px 30px;
+  box-shadow: 4px 5px 0 #b9b6a726,
+    0 18px 40px #090c1640;
+  background-image: radial-gradient(#b8aa8730 0.5px, transparent 0.5px);
+  background-size: 5px 5px;
+}
+.paper:before {
+  position: absolute;
+  content: "";
+  left: 12px;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #c6bba755;
+  border-right: 1px solid #ffffff66;
+  width: 3px;
+}
+.paper:after {
+  position: absolute;
+  content: "";
+  right: 24px;
+  top: -5px;
+  width: 21px;
+  height: 46px;
+  background: #8aa487;
+  box-shadow: 0 2px 3px #485c4733;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 81%, 0 100%);
+}
+.notebook-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+.notebook-heading h2 {
+  font-family: "Gowun Batang", serif;
+  font-weight: 700;
+  font-size: 22px;
+  margin: 0;
+  letter-spacing: -1px;
+}
+.instruction-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 220px;
+  max-height: 400px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b8b59c transparent;
+}
+.instruction {
+  position: relative;
+  border-bottom: 1px solid #c6bca450;
+  transition: background 0.3s,
+    opacity 0.3s;
+  min-height: 63px;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 64px;
+  align-items: start;
+  gap: 8px;
+  padding: 12px 6px;
+  border-left: 3px solid transparent;
+}
+.instruction.active {
+  border-radius: 4px;
+  padding: 12px 6px;
+  border-left: 3px solid #75995b;
+  background: #cbdeb280;
+  box-shadow: 0 2px 10px #7b92511b;
+}
+.line-text {
+  font-family: "Gowun Batang", serif;
+  font-weight: 700;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.line-text small {
+  display: block;
+  font-family: "Noto Sans KR Variable", sans-serif;
+  font-weight: 400;
+  margin-top: 4px;
+  line-height: 1.8;
+  font-size: 11px;
+  color: #7b775e;
+}
+.erase-button {
+  background: transparent;
+  color: #9c8f78;
+}
+.empty-line {
+  border-bottom: 1px solid #c6bca43f;
+  height: 48px;
+  color: #c0b79e;
+  font-family: "Gowun Batang", serif;
+  font-size: 12px;
+  padding-top: 16px;
+}
+.empty-note {
+  color: #a99f87;
+  font-family: "Gowun Batang", serif;
+  font-size: 14px;
+  text-align: center;
+  line-height: 2.1;
+  padding: 15px 0;
+}
+.paper-foot {
+  border-top: 1px solid #c9bea77a;
+  padding-top: 16px;
+  margin-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #8a816d;
+  align-items: center;
+}
+.erasers {
+  display: flex;
+  gap: 5px;
+}
+.eraser {
+  display: block;
+  width: 17px;
+  height: 10px;
+  transform: rotate(-30deg);
+  background: linear-gradient(90deg, #cd9d8f 60%, #c9c9bb 60%);
+  border: 1px solid #b89e8a;
+  border-radius: 2px;
+}
+.eraser.spent {
+  opacity: 0.2;
+}
+.paper-note {
+  font-size: 10px;
+  line-height: 1.9;
+  color: #9c927c;
+  margin: 15px 0 0;
+}
+.notebook-summary {
+  display: none;
+}

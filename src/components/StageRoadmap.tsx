@@ -9,7 +9,6 @@ interface StageRoadmapProps {
   busy?: boolean;
   qa?: boolean;
   onSelect: (id: StageId, mode: "resume" | "new") => void;
-  onClose?: () => void;
 }
 const WHISPERS = [
   "잊어도 괜찮아요. 남겨 둔 한 줄이 길을 기억하니까.",
@@ -24,7 +23,7 @@ const WHISPERS = [
   "마지막 문 너머로, 아직 전하지 못한 편지 한 통.",
 ];
 
-export function StageRoadmap({ campaign, busy = false, qa = false, onSelect, onClose }: StageRoadmapProps) {
+export function StageRoadmap({ campaign, busy = false, qa = false, onSelect }: StageRoadmapProps) {
   const completed = campaign.stages.filter((stage) => stage.status === "completed").length;
   const bookmark = [...campaign.stages].reverse().find((stage) => stage.activeRun && stage.status !== "locked")
     ?? campaign.stages.find((stage) => stage.status === "unlocked")
@@ -38,7 +37,6 @@ export function StageRoadmap({ campaign, busy = false, qa = false, onSelect, onC
           <h1 id="roadmap-title">편지가 닿을 때까지</h1>
           <p>작은 용사의 주머니에, 아직 전하지 못한 편지 한 통.<br />당신이 남긴 한 줄을 따라 이야기는 계속됩니다.</p>
         </div>
-        {onClose ? <button type="button" className="roadmap-return" onClick={onClose} disabled={busy}>← 모험으로 돌아가기</button> : null}
       </header>
       <div className="roadmap-book">
       <div className="roadmap-book-top">

@@ -1,7 +1,7 @@
 import { ACTION_LABELS, OBSERVATIONS, RULES_VERSION } from "./content";
 import type { Interpretation } from "./types";
 /** The versioned API requires at least .60 certainty for each used judgment. */
-export const MAX_UNCERTAINTY = 0.4;
+const MAX_UNCERTAINTY = 0.4;
 export function isInterpretation(value: unknown): value is Interpretation {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const i = value as Record<string, unknown>;

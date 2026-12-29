@@ -1,4 +1,5 @@
 import { chromium, expect } from '@playwright/test';
+import { enterChapter } from './lib/campaign-page';
 const browser=await chromium.launch();
 try {
  const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:2});
@@ -11,7 +12,7 @@ try {
  const count=()=>page.evaluate(()=>(window as any).__frames as number);
  await page.goto('http://localhost:5173/?qa=1');
  for(const title of ['기억의 던전','비에 잠긴 회랑','돌아오지 못한 문지기']){
-  await page.locator('.roadmap-stop').filter({has:page.getByRole('heading',{name:title,exact:true})}).getByRole('button',{name:/들어가기|이어 걷기/}).click();
+  await enterChapter(page,title);
   if(title==='기억의 던전')await page.getByRole('button',{name:/모험 이어하기/}).click();
   await page.getByRole('button',{name:'설정',exact:true}).click();
   await page.evaluate(()=>document.fonts.ready);

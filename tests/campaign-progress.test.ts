@@ -9,6 +9,7 @@ import {
   type RunCompletionAuthority,
 } from "../src/campaign/progress";
 import type { StageId } from "../src/campaign/types";
+import { assertOk } from "./fixtures/assert-ok";
 
 interface TestRun {
   id: string;
@@ -86,8 +87,7 @@ describe("campaign progression", () => {
       { muted: true, reducedMotion: true },
       "tab-b",
     );
-    expect(updated.ok).toBe(true);
-    if (!updated.ok) return;
+    assertOk(updated);
     expect(updated.value.settings).toEqual({
       muted: true,
       reducedMotion: true,
@@ -127,14 +127,14 @@ describe("campaign progression", () => {
       { runId: "shared", stageId: 1 },
       "tab-a",
     );
-    if (!first.ok) return;
+    assertOk(first);
     const proof = verifyRunCompletion(
       { id: "shared", stageId: 1, phase: "cleared" },
       authority,
     );
-    if (!proof.ok) return;
+    assertOk(proof);
     const completed = completeVerifiedRun(first.value, proof.value, "tab-a", 1);
-    if (!completed.ok) return;
+    assertOk(completed);
     state = completed.value;
     const reused = setActiveRun(
       state,
@@ -164,16 +164,14 @@ describe("campaign progression", () => {
       { runId: "run-1", stageId: 1 },
       "tab-a",
     );
-    expect(withActive.ok).toBe(true);
-    if (!withActive.ok) return;
+    assertOk(withActive);
     state = withActive.value;
 
     const other = verifyRunCompletion(
       { id: "other", stageId: 1, phase: "cleared" },
       authority,
     );
-    expect(other.ok).toBe(true);
-    if (!other.ok) return;
+    assertOk(other);
     const mismatch = completeVerifiedRun(state, other.value, "tab-a", 10);
     expect(mismatch.ok).toBe(false);
     if (!mismatch.ok) expect(mismatch.error.code).toBe("active-run-mismatch");
@@ -182,11 +180,9 @@ describe("campaign progression", () => {
       { ...active, phase: "cleared" },
       authority,
     );
-    expect(verified.ok).toBe(true);
-    if (!verified.ok) return;
+    assertOk(verified);
     const completed = completeVerifiedRun(state, verified.value, "tab-b", 10);
-    expect(completed.ok).toBe(true);
-    if (!completed.ok) return;
+    assertOk(completed);
     expect(completed.value.stages[0]).toMatchObject({
       status: "completed",
       activeRun: null,
@@ -203,8 +199,7 @@ describe("campaign progression", () => {
       { runId: "run-1", stageId: 1 },
       "tab-a",
     );
-    expect(started.ok).toBe(true);
-    if (!started.ok) return;
+    assertOk(started);
     const forged = {
       run: { id: "run-1", stageId: 1, phase: "cleared" },
       reference: { runId: "run-1", stageId: 1 },
@@ -235,19 +230,16 @@ describe("campaign progression", () => {
         { runId: run.id, stageId },
         "tab-a",
       );
-      expect(active.ok).toBe(true);
-      if (!active.ok) return;
+      assertOk(active);
       const verified = verifyRunCompletion(run, authority);
-      expect(verified.ok).toBe(true);
-      if (!verified.ok) return;
+      assertOk(verified);
       const completed = completeVerifiedRun(
         active.value,
         verified.value,
         "tab-a",
         number,
       );
-      expect(completed.ok).toBe(true);
-      if (!completed.ok) return;
+      assertOk(completed);
       state = completed.value;
     }
     expect(state.stages.every((stage) => stage.status === "completed")).toBe(
@@ -265,16 +257,15 @@ describe("campaign progression", () => {
       "tab-a",
     );
     const firstProof = verifyRunCompletion(firstRun, authority);
-    expect(started.ok && firstProof.ok).toBe(true);
-    if (!started.ok || !firstProof.ok) return;
+    assertOk(started);
+    assertOk(firstProof);
     const first = completeVerifiedRun(
       started.value,
       firstProof.value,
       "tab-a",
       1,
     );
-    expect(first.ok).toBe(true);
-    if (!first.ok) return;
+    assertOk(first);
 
     const replayRun: TestRun = {
       id: "replay",
@@ -287,16 +278,15 @@ describe("campaign progression", () => {
       "tab-a",
     );
     const replayProof = verifyRunCompletion(replayRun, authority);
-    expect(replayStarted.ok && replayProof.ok).toBe(true);
-    if (!replayStarted.ok || !replayProof.ok) return;
+    assertOk(replayStarted);
+    assertOk(replayProof);
     const replayed = completeVerifiedRun(
       replayStarted.value,
       replayProof.value,
       "tab-a",
       2,
     );
-    expect(replayed.ok).toBe(true);
-    if (!replayed.ok) return;
+    assertOk(replayed);
     expect(replayed.value.stages[0].completion?.run.runId).toBe("replay");
     expect(replayed.value.stages[0].activeRun).toBeNull();
     expect(replayed.value.stages[1].status).toBe("unlocked");

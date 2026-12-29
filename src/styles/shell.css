@@ -1,0 +1,110 @@
+.shell {
+  margin: 0 auto;
+  padding: 27px 54px 22px;
+  max-width: 1360px;
+}
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #ffffff10;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: #c8c5cd;
+}
+.brand img {
+  width: 30px;
+  height: 30px;
+}
+.top-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.icon-button,
+.subtle {
+  background: transparent;
+  color: #acafbd;
+  border: 1px solid #ffffff16;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+}
+.icon-button:hover {
+  background: #ffffff0a;
+  color: #f5f0e6;
+}
+.subtle {
+  width: auto;
+  border: 0;
+  border-radius: 5px;
+  font-size: 13px;
+  letter-spacing: 0;
+  padding: 0 8px;
+}
+a.subtle {
+  text-decoration: none;
+}
+.intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 31px 0 27px;
+}
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: #9faa96;
+  display: block;
+  font-weight: 600;
+}
+.intro h1 {
+  font-family: "Gowun Batang", serif;
+  font-size: 39px;
+  margin: 8px 0 11px;
+  font-weight: 400;
+  letter-spacing: -1.5px;
+  line-height: 1.2;
+}
+.intro h1 span {
+  color: #bdcfa8;
+}
+.intro p {
+  color: #969aaa;
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 0;
+}
+.chapter-index {
+  text-align: right;
+  color: #d7be9a;
+  font-family: "Gowun Batang", serif;
+  font-size: 16px;
+}
+.chapter-index small {
+  display: block;
+  color: #777e92;
+  font-family: "Noto Sans KR Variable", sans-serif;
+  font-size: 10px;
+  letter-spacing: 2px;
+  margin-top: 7px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 27px;
+  align-items: start;
+}
+.game-panel {
+  min-width: 0;
+}

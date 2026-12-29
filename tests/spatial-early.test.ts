@@ -42,7 +42,7 @@ describe('spatial chapters 2–4', () => {
       expect(world.entities.letter.parent).toBe('hero');
       expect(world.visible.filter((id) => id !== 'letter').length, segment.id).toBeLessThanOrEqual(4);
       expect(segment.goal, segment.id).not.toMatch(/\d|밀고|돌리고|기다렸다/);
-      expect(segment.scene?.floors.length, segment.id).toBeGreaterThan(0);
+      expect(segment.scene.spatial.surfaces.length, segment.id).toBeGreaterThan(0);
     }
   });
 

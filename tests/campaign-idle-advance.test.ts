@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { makeEntity, makeWorld, stageDynamics, stillWorld, type CampaignStageDefinition, type SegmentDefinition } from "../src/campaign/level";
+import { makeEntity, makeWorld, stageDynamics, type CampaignStageDefinition, type SegmentDefinition } from "../src/campaign/level";
+import { FLAT_SCENE, stillWorld } from "./fixtures/simple-stage";
 import { writeProgram } from "../src/campaign/notebook";
 import { createCursor } from "../src/campaign/program";
 import { acknowledgePresentation, advanceStage, createStageRun, departStage, type StageDynamics, type StageRun } from "../src/campaign/run";
-import { RAIN_STAGE } from "./fixtures/campaign-worlds/rain";
 import type { InstructionProgram, PhysicalAction, ProgramNode, WorldState } from "../src/campaign/types";
 
 const action = (verb: PhysicalAction["verb"], target: string, rest: Partial<PhysicalAction> = {}): PhysicalAction => ({ kind: "action", actor: "hero", verb, target, ...rest });
@@ -29,7 +29,6 @@ function dynamics(patch: Partial<StageDynamics> = {}): StageDynamics {
     advance: stillWorld,
     segmentComplete: () => false,
     nextSegment: () => null,
-    sealAfter: () => null,
     ...patch,
   };
 }
@@ -39,13 +38,12 @@ function withProgram(run: StageRun, instruction: InstructionProgram): StageRun {
 }
 
 describe("explicit campaign movement", () => {
-  it("does not call authored idle metadata or advance the world without a command", () => {
-    let idleCalls = 0;
+  it("does not advance the world without a command", () => {
     let environmentCalls = 0;
     const segment: SegmentDefinition = {
-      id: "02-idle", title: "열린 길", goal: "출구로 가기", description: "문이 열려 있다.", hints: ["하나", "둘", "셋"],
+      id: "02-idle", title: "열린 길", goal: "출구로 가기", description: "문이 열려 있다.", hints: ["하나", "둘", "셋"], scene: FLAT_SCENE,
       enter: () => fixtureWorld(),
-      idleAction: () => { idleCalls++; return action("move", "exit"); },
+      execute: () => { throw new Error("no command was written"); },
       advance: (world) => {
         environmentCalls++;
         const next = structuredClone(world);
@@ -55,7 +53,7 @@ describe("explicit campaign movement", () => {
       },
       complete: (world) => world.actors.hero.location.x === world.entities.exit.location.x,
     };
-    const stage: CampaignStageDefinition = { id: 2, title: "fixture", segments: [segment], practice: { ...segment, id: "02-practice" }, story: { afterSegment: "02-idle", object: "exit", text: "" } };
+    const stage: CampaignStageDefinition = { id: 2, title: "fixture", contentRevision: "shared-v1", segments: [segment], story: { afterSegment: "02-idle", object: "exit", text: "" } };
     const initial = started(segment.enter(null));
     const result = advanceStage(initial, stageDynamics(stage));
     expect(result.phase).toBe("blocked");
@@ -63,7 +61,6 @@ describe("explicit campaign movement", () => {
     expect(result.notebook.deaths).toBe(0);
     expect(result.events).toHaveLength(1);
     expect(result.events[0]).toMatchObject({ instructionId: null, actor: null, outcome: "blocked" });
-    expect(idleCalls).toBe(0);
     expect(environmentCalls).toBe(0);
   });
 
@@ -172,16 +169,5 @@ describe("explicit campaign movement", () => {
     for (let step = 0; step < 4 && (run.phase === "waiting" || run.phase === "running"); step++) run = advanceStage(acknowledgePresentation(run), engine);
     expect(run.phase).toBe("cleared");
     expect(run.events.find((event) => event.actor === "hero")).toMatchObject({ instructionId: "wait-then-move", verb: "move" });
-  });
-
-  it("keeps an explicitly boarded raft moving until an explicit dismount instruction arrives", () => {
-    const body: ProgramNode = { kind: "sequence", children: [action("push", "rain-cork", { destination: "rain-launch" }), action("board", "rain-cork")] };
-    let run = withProgram(createStageRun("rain", RAIN_STAGE.segments[0].enter(null)), program("raft", body));
-    for (let step = 0; step < 30 && (run.phase === "running" || run.phase === "waiting"); step++) run = advanceStage(acknowledgePresentation(run), stageDynamics(RAIN_STAGE));
-    expect(run.phase).toBe("running");
-    expect(run.world.actors.hero.riding).toBe("rain-cork");
-    expect(run.world.entities["rain-cork"].properties.landingReachable).toBe(true);
-    expect(RAIN_STAGE.segments[0].complete(run.world)).toBe(false);
-    expect(run.notebook.deaths).toBe(0);
   });
 });

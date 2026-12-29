@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addInstruction, finishRetiredChapterTail, newChapterRun, retry, startRun, step } from '../src/game/core';
-import { loadSave, makeSave } from '../src/game/storage';
+import { makeSave, parseSave } from '../src/game/storage';
 import { ROOMS } from '../src/game/content';
 import { INTEGRATED_V2_ROOMS } from '../src/game/chapter-layout';
 import type { Action, ObservationId, RunState } from '../src/game/types';
@@ -20,7 +20,7 @@ function playV2() {
   }
   return run;
 }
-const readable = (run: RunState) => loadSave({ getItem: () => JSON.stringify(makeSave(run, { writer: 'test' })), setItem: () => undefined });
+const readable = (run: RunState) => parseSave(JSON.stringify(makeSave(run, { writer: 'test' })));
 
 describe('one map per stage and retired v2 tail', () => {
   it('authors exactly one map for every current Chapter 1 stage', () => {

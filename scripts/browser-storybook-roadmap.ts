@@ -1,5 +1,6 @@
 import { chromium, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
+import { createClearedSave } from "./browser-fixtures";
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
 await context.addInitScript({ content: "globalThis.__name = (fn) => fn;" });
@@ -11,13 +12,7 @@ page.on("request", (request) => { if (request.url().includes("/api/") && request
 await mkdir("artifacts/storybook-roadmap", { recursive: true });
 try {
   await page.goto("http://localhost:5173/favicon.svg");
-  await page.evaluate(async () => {
-    const load = (path: string): Promise<Record<string, any>> => import(/* @vite-ignore */ path);
-    const [{ newChapterRun }, { ROOMS }, { makeSave }] = await Promise.all([load("/src/game/core.ts"), load("/src/game/content.ts"), load("/src/game/storage.ts")]);
-    const room = ROOMS.length - 1;
-    const state = { ...newChapterRun(), id: "storybook-fixture", phase: "cleared", room, point: ROOMS[room].points.length, revision: 41 };
-    localStorage.setItem("one-line-per-death:save", JSON.stringify(makeSave(state, { writer: "storybook-fixture", savedAt: 123456, tutorialCompleted: true, settings: { muted: true, reducedMotion: true } })));
-  });
+  await page.evaluate((save) => localStorage.setItem("one-line-per-death:save", save), JSON.stringify(createClearedSave("storybook-fixture")));
   await page.goto("http://localhost:5173/");
   await expect(page.getByRole("heading", { name: "편지가 닿을 때까지", exact: true })).toBeVisible();
   await expect(page.locator(".roadmap-stop")).toHaveCount(10);

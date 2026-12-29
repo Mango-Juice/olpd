@@ -1,25 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { campaignAuthority, type CampaignStoredRun } from "../src/campaign/authority";
 import { createCampaignState } from "../src/campaign/progress";
-import {
-  CampaignRepository,
-  type CampaignDocumentMutation,
-  type CampaignDocumentStore,
-  type CampaignRepositoryResult,
-} from "../src/campaign/repository";
-
-class MemoryDocumentStore implements CampaignDocumentStore {
-  current: unknown | null = null;
-  async read(): Promise<CampaignRepositoryResult<unknown | null>> {
-    return { ok: true, value: structuredClone(this.current) };
-  }
-  async mutate<Result>(transform: (current: unknown | null) => CampaignRepositoryResult<CampaignDocumentMutation<Result>>): Promise<CampaignRepositoryResult<Result>> {
-    const result = transform(structuredClone(this.current));
-    if (!result.ok) return result;
-    this.current = structuredClone(result.value.document);
-    return { ok: true, value: structuredClone(result.value.result) };
-  }
-}
+import { CampaignRepository } from "../src/campaign/repository";
+import { assertOk } from "./fixtures/assert-ok";
+import { MemoryDocumentStore } from "./fixtures/memory-document-store";
 
 const oldRun = (id: string, phase: "bookmark" | "cleared") => ({
   version: 2,
@@ -64,8 +48,7 @@ describe("spatial-v1 content migration", () => {
     });
 
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.activeRuns).toEqual([]);
     expect(migrated.value.state.stages[1].activeRun).toBeNull();
     expect(migrated.value.recoveries).toContainEqual(expect.objectContaining({
@@ -102,8 +85,7 @@ describe("spatial-v1 content migration", () => {
     });
 
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.state.stages[1]).toMatchObject({
       status: "completed",
       completion: { completedAt: 88, source: "content-recovery" },

@@ -5,21 +5,15 @@ import { stageDynamics } from '../src/campaign/level';
 import { acknowledgePresentation, advanceStage, abandonStage, createCampaignRun, departStage, retryStage, writeStageProgram, type StageRun } from '../src/campaign/run';
 import { SPATIAL_INTENT_CASES, spatialFixtureProgram } from '../tests/fixtures/spatial-intents';
 import type { InstructionProgram } from '../src/campaign/types';
+import { chapterTwoRun, enterChapter, installChapterTwoRun } from './lib/campaign-page';
 
 // UI contract checks use explicit interpreter fixtures, never a claim of live model accuracy.
 const base = process.env.APP_URL ?? 'http://localhost:5173';
-const key = 'one-line-per-death:qa:spatial-v1';
 const out = 'artifacts/shared-campaign';
 await mkdir(out, { recursive: true });
 const stage = resolveStage(2)!;
-function browserState(page: Page): Promise<StageRun> {
-  return page.evaluate((key) => JSON.parse(localStorage.getItem(key)!)['2'].run.run, key);
-}
 async function install(page: Page, run: StageRun) {
-  await page.goto(`${base}/?qa=1`);
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify({ 2: { label: '2장 · 비에 잠긴 회랑', run: { kind: 'world', run } } })), { key, run });
-  await page.reload();
-  await page.locator('.roadmap-stop').filter({ has: page.getByRole('heading', { name: '비에 잠긴 회랑', exact: true }) }).getByRole('button', { name: /들어가기|이어 걷기/ }).click();
+  await installChapterTwoRun(page, base, run);
   await expect(page.locator('.game-panel')).toBeVisible();
 }
 function terminal(input: StageRun): StageRun {
@@ -58,18 +52,18 @@ try {
   await page.getByLabel('한 장면씩 보기').check();
   await page.locator('#campaign-instruction').fill('상자를 옆으로 밀고 출구로 걸어 줘');
   await page.locator('#campaign-instruction').press('Enter');
-  await expect.poll(async () => (await browserState(page)).notebook.instructions.length).toBe(1);
+  await expect.poll(async () => (await chapterTwoRun(page)).notebook.instructions.length).toBe(1);
   await expect(page.getByRole('button', { name: '다음 장면 →', exact: true })).toBeVisible({ timeout: 12000 });
-  const pausedBoundary = await browserState(page);
+  const pausedBoundary = await chapterTwoRun(page);
   await page.waitForTimeout(900);
-  expect((await browserState(page)).revision).toBe(pausedBoundary.revision);
+  expect((await chapterTwoRun(page)).revision).toBe(pausedBoundary.revision);
   await page.screenshot({ path: `${out}/chapter-2-step.png`, fullPage: true });
   await page.getByLabel('한 장면씩 보기').uncheck();
-  await expect.poll(async () => (await browserState(page)).world.segmentId, { timeout: 18000 }).toBe('02-v2-2');
+  await expect.poll(async () => (await chapterTwoRun(page)).world.segmentId, { timeout: 18000 }).toBe('02-v2-2');
   await expect.poll(async () => {
-    const run = await browserState(page); return !run.presentation && ['blocked', 'failed'].includes(run.phase);
+    const run = await chapterTwoRun(page); return !run.presentation && ['blocked', 'failed'].includes(run.phase);
   }, { timeout: 18000 }).toBe(true);
-  if ((await browserState(page)).phase === 'blocked') {
+  if ((await chapterTwoRun(page)).phase === 'blocked') {
     const abandonStarted = Date.now();
     await page.getByRole('button', { name: '부활하고 · +1데스', exact: true }).click();
     await expect(page.getByText('입구에서 다시 준비할게.', { exact: true })).toBeVisible();
@@ -77,20 +71,20 @@ try {
     expect(Date.now() - abandonStarted).toBeLessThan(2200);
   }
   await expect(page.locator('#campaign-instruction')).toBeVisible({ timeout: 12000 });
-  expect((await browserState(page)).notebook.instructions).toHaveLength(1);
+  expect((await chapterTwoRun(page)).notebook.instructions).toHaveLength(1);
   await page.locator('#campaign-instruction').fill('상자를 창문 아래로 밀고 창문으로 올라가 줘');
   await page.locator('#campaign-instruction').press('Enter');
-  await expect.poll(async () => (await browserState(page)).notebook.instructions.length).toBe(2);
-  const restarted = await browserState(page);
+  await expect.poll(async () => (await chapterTwoRun(page)).notebook.instructions.length).toBe(2);
+  const restarted = await chapterTwoRun(page);
   expect(restarted.world.segmentId).toBe('02-v2-1');
   expect(restarted.presentation?.outcome).toBe('revive');
   await page.getByRole('button', { name: '일시정지', exact: true }).click();
-  const revision = (await browserState(page)).revision;
+  const revision = (await chapterTwoRun(page)).revision;
   await page.waitForTimeout(1200);
-  expect((await browserState(page)).revision).toBe(revision);
+  expect((await chapterTwoRun(page)).revision).toBe(revision);
   await page.reload();
-  await page.locator('.roadmap-stop').filter({ has: page.getByRole('heading', { name: '비에 잠긴 회랑', exact: true }) }).getByRole('button', { name: /들어가기|이어 걷기/ }).click();
-  expect((await browserState(page)).notebook.instructions).toHaveLength(2);
+  await enterChapter(page);
+  expect((await chapterTwoRun(page)).notebook.instructions).toHaveLength(2);
   await page.getByRole('button', { name: '방금 무슨 일이?', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('새로 남긴 말');
   await expect(page.getByRole('dialog')).toContainText('메모를 챙겨');
@@ -102,17 +96,17 @@ try {
   notebook.on('pageerror', (error) => errors.push(error.message));
   await install(notebook, deletionFixture());
   await expect(notebook.locator('.instruction')).toHaveCount(4);
-  const before = await browserState(notebook);
+  const before = await chapterTwoRun(notebook);
   await notebook.getByRole('button', { name: '지난 길의 기억 3 메모 관리', exact: true }).click();
   await notebook.getByRole('button', { name: '지난 길의 기억 3 우선순위 높이기' }).click();
-  await expect.poll(async () => (await browserState(notebook)).notebook.instructions.at(-1)?.id).toBe('note-2');
-  expect((await browserState(notebook)).notebook.deaths).toBe(before.notebook.deaths);
+  await expect.poll(async () => (await chapterTwoRun(notebook)).notebook.instructions.at(-1)?.id).toBe('note-2');
+  expect((await chapterTwoRun(notebook)).notebook.deaths).toBe(before.notebook.deaths);
   for (let i = 0; i < 3; i++) {
     await notebook.locator('.erase-button').last().click();
     await expect(notebook.getByRole('dialog')).toContainText(i < 2 ? '지우개 1개' : '3데스');
     await notebook.getByRole('button', { name: '비용을 사용하고 삭제', exact: true }).click();
     await expect(notebook.getByRole('dialog')).not.toBeVisible();
-    const state = await browserState(notebook);
+    const state = await chapterTwoRun(notebook);
     expect(state.notebook.erasers).toBe(Math.max(0, 1 - i));
     expect(state.notebook.penaltyDeaths).toBe(i === 2 ? 3 : 0);
     expect(state.notebook.canWrite).toBe(before.notebook.canWrite);
@@ -122,9 +116,9 @@ try {
   await notebook.screenshot({ path: `${out}/chapter-2-mobile.png`, fullPage: true });
   await notebook.getByRole('combobox', { name: 'QA 스테이지 선택' }).selectOption('02-v2-3');
   await notebook.reload();
-  await notebook.locator('.roadmap-stop').filter({ has: notebook.getByRole('heading', { name: '비에 잠긴 회랑', exact: true }) }).getByRole('button', { name: /들어가기|이어 걷기/ }).click();
+  await enterChapter(notebook);
   await expect(notebook.getByRole('combobox', { name: 'QA 스테이지 선택' })).toHaveValue('02-v2-3');
-  expect((await browserState(notebook)).checkpoint.segmentId).toBe('02-v2-3');
+  expect((await chapterTwoRun(notebook)).checkpoint.segmentId).toBe('02-v2-3');
   expect(errors).toEqual([]);
   expect(fixtureCalls).toBe(2);
   await writeFile(`${out}/report.json`, JSON.stringify({ passed: true, provider: 'explicit browser fixtures, no paid calls', fixtureCalls, errors,

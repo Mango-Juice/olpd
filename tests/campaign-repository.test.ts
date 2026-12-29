@@ -4,12 +4,7 @@ import {
   campaignAuthority,
   type CampaignStoredRun,
 } from "../src/campaign/authority";
-import {
-  CampaignRepository,
-  type CampaignDocumentMutation,
-  type CampaignDocumentStore,
-  type CampaignRepositoryResult,
-} from "../src/campaign/repository";
+import { CampaignRepository } from "../src/campaign/repository";
 import type { RunCompletionAuthority } from "../src/campaign/progress";
 import { createCampaignState } from "../src/campaign/progress";
 import type { StageId } from "../src/campaign/types";
@@ -20,9 +15,11 @@ import {
   STORAGE_KEY,
   makeSave,
   type StorageLike,
-  writeSave,
 } from "../src/game/storage";
 import type { Interpretation, SaveData } from "../src/game/types";
+import { createClearedSave } from "../scripts/browser-fixtures";
+import { assertOk } from "./fixtures/assert-ok";
+import { MemoryDocumentStore } from "./fixtures/memory-document-store";
 
 interface TestRun {
   id: string;
@@ -76,41 +73,6 @@ const forwardInterpretation: Interpretation = {
   rulesVersion: "1",
 };
 
-function storeFailure(
-  code: "read" | "write",
-  message: string,
-): CampaignRepositoryResult<never> {
-  return { ok: false, error: { code, message } };
-}
-
-class MemoryDocumentStore implements CampaignDocumentStore {
-  current: unknown | null = null;
-  failNextWrite = false;
-
-  async read(): Promise<CampaignRepositoryResult<unknown | null>> {
-    return {
-      ok: true,
-      value: this.current === null ? null : structuredClone(this.current),
-    };
-  }
-
-  async mutate<Result>(
-    transform: (
-      current: unknown | null,
-    ) => CampaignRepositoryResult<CampaignDocumentMutation<Result>>,
-  ): Promise<CampaignRepositoryResult<Result>> {
-    const before = this.current === null ? null : structuredClone(this.current);
-    const mutation = transform(before);
-    if (!mutation.ok) return mutation;
-    if (this.failNextWrite) {
-      this.failNextWrite = false;
-      return storeFailure("write", "injected write failure");
-    }
-    this.current = structuredClone(mutation.value.document);
-    return { ok: true, value: mutation.value.result };
-  }
-}
-
 class MemoryStorage implements StorageLike {
   values = new Map<string, string>();
   getItem(key: string): string | null {
@@ -152,8 +114,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const result = await repository.loadOrCreate("tab-a");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertOk(result);
     expect(result.value.state.stages[0].status).toBe("unlocked");
     expect(result.value.state.stages.slice(1).every((stage) => stage.status === "locked")).toBe(true);
     expect(result.value.activeRuns).toEqual([]);
@@ -169,8 +130,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    expect(initial.ok).toBe(true);
-    if (!initial.ok) return;
+    assertOk(initial);
 
     const activeRun: TestRun = {
       id: "run-1",
@@ -182,8 +142,7 @@ describe("campaign repository transactions", () => {
       writer: "tab-a",
       expected: stamp(initial.value.state),
     });
-    expect(active.ok).toBe(true);
-    if (!active.ok) return;
+    assertOk(active);
 
     const completed = await repository.completeActiveRun(
       { ...activeRun, phase: "cleared", steps: 4 },
@@ -193,8 +152,7 @@ describe("campaign repository transactions", () => {
         completedAt: 50,
       },
     );
-    expect(completed.ok).toBe(true);
-    if (!completed.ok) return;
+    assertOk(completed);
     expect(completed.value.state.stages[0].status).toBe("completed");
     expect(completed.value.state.stages[0].activeRun).toBeNull();
     expect(completed.value.state.stages[1].status).toBe("unlocked");
@@ -213,7 +171,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    if (!initial.ok) return;
+    assertOk(initial);
     const firstRun: TestRun = {
       id: "first",
       stageId: 1,
@@ -224,7 +182,7 @@ describe("campaign repository transactions", () => {
       writer: "tab-a",
       expected: stamp(initial.value.state),
     });
-    if (!firstActive.ok) return;
+    assertOk(firstActive);
     const first = await repository.completeActiveRun(
       { ...firstRun, phase: "cleared" },
       {
@@ -233,7 +191,7 @@ describe("campaign repository transactions", () => {
         completedAt: 1,
       },
     );
-    if (!first.ok) return;
+    assertOk(first);
 
     const replayRun: TestRun = {
       id: "replay",
@@ -245,8 +203,7 @@ describe("campaign repository transactions", () => {
       writer: "tab-b",
       expected: stamp(first.value.state),
     });
-    expect(replayActive.ok).toBe(true);
-    if (!replayActive.ok) return;
+    assertOk(replayActive);
     const replayed = await repository.completeActiveRun(
       { ...replayRun, phase: "cleared" },
       {
@@ -255,8 +212,7 @@ describe("campaign repository transactions", () => {
         completedAt: 2,
       },
     );
-    expect(replayed.ok).toBe(true);
-    if (!replayed.ok) return;
+    assertOk(replayed);
     expect(replayed.value.state.stages[0].completion?.run.runId).toBe("replay");
     expect(replayed.value.state.stages[0].bestScore).toBe(1);
     expect(replayed.value.state.stages[1].status).toBe("unlocked");
@@ -271,13 +227,12 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    if (!initial.ok) return;
+    assertOk(initial);
     const first = await repository.saveActiveRun(
       { id: "latest", stageId: 1, phase: "active", steps: 1 },
       { writer: "tab-b", expected: stamp(initial.value.state) },
     );
-    expect(first.ok).toBe(true);
-    if (!first.ok) return;
+    assertOk(first);
     const bytes = structuredClone(documentStore.current);
 
     const stale = await repository.saveActiveRun(
@@ -297,14 +252,12 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    expect(initial.ok).toBe(true);
-    if (!initial.ok) return;
+    assertOk(initial);
     const updated = await repository.updateSettings(
       { muted: true, reducedMotion: true },
       { writer: "tab-b", expected: stamp(initial.value.state) },
     );
-    expect(updated.ok).toBe(true);
-    if (!updated.ok) return;
+    assertOk(updated);
     expect(updated.value.state.settings).toEqual({
       muted: true,
       reducedMotion: true,
@@ -331,8 +284,7 @@ describe("campaign repository transactions", () => {
       writer: "tab-b",
       expected: stamp(updated.value.state),
     });
-    expect(active.ok).toBe(true);
-    if (!active.ok) return;
+    assertOk(active);
     const completed = await repository.completeActiveRun(
       { ...activeRun, phase: "cleared" },
       {
@@ -341,8 +293,7 @@ describe("campaign repository transactions", () => {
         completedAt: 5,
       },
     );
-    expect(completed.ok).toBe(true);
-    if (!completed.ok) return;
+    assertOk(completed);
     expect(completed.value.state.stages[1].status).toBe("unlocked");
     expect(completed.value.state.settings).toEqual({
       muted: true,
@@ -359,8 +310,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    expect(initial.ok).toBe(true);
-    if (!initial.ok) return;
+    assertOk(initial);
     const saved = await repository.saveActiveRun(
       { id: "run-with-settings", stageId: 1, phase: "active", steps: 1 },
       {
@@ -369,8 +319,7 @@ describe("campaign repository transactions", () => {
         settings: { muted: true, reducedMotion: false },
       },
     );
-    expect(saved.ok).toBe(true);
-    if (!saved.ok) return;
+    assertOk(saved);
     expect(saved.value.state.revision).toBe(initial.value.state.revision + 1);
     expect(saved.value.state.settings).toEqual({
       muted: true,
@@ -388,8 +337,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    expect(initial.ok).toBe(true);
-    if (!initial.ok) return;
+    assertOk(initial);
     const before = structuredClone(documentStore.current);
     const result = await repository.saveActiveRun(
       { id: "invalid-settings-run", stageId: 1, phase: "active", steps: 1 },
@@ -413,7 +361,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    if (!initial.ok) return;
+    assertOk(initial);
     const activeRun: TestRun = {
       id: "run-1",
       stageId: 1,
@@ -424,7 +372,7 @@ describe("campaign repository transactions", () => {
       writer: "tab-a",
       expected: stamp(initial.value.state),
     });
-    if (!active.ok) return;
+    assertOk(active);
     const before = structuredClone(documentStore.current);
     documentStore.failNextWrite = true;
     const failed = await repository.completeActiveRun(
@@ -480,13 +428,12 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    if (!initial.ok) return;
+    assertOk(initial);
     const active = await repository.saveActiveRun(
       { id: "run-1", stageId: 1, phase: "active", steps: 1 },
       { writer: "tab-a", expected: stamp(initial.value.state) },
     );
-    expect(active.ok).toBe(true);
-    if (!active.ok) return;
+    assertOk(active);
 
     const throwingAuthority: RunCompletionAuthority<TestRun> = {
       ...authority,
@@ -507,9 +454,7 @@ describe("campaign repository transactions", () => {
   it("migrates only an authoritative valid cleared legacy stage 1 save", async () => {
     const legacyStorage = new MemoryStorage();
     const legacySave = makeLegacyFixture("legacy-clear", true, 77);
-    expect(
-      writeSave(legacySave, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(legacySave));
     const originalBytes = legacyStorage.getItem(STORAGE_KEY);
 
     const repository = new CampaignRepository(authority, {
@@ -519,8 +464,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.state.stages[0]).toMatchObject({
       status: "completed",
       completion: {
@@ -538,9 +482,7 @@ describe("campaign repository transactions", () => {
   it("drops a retired replay while importing completed summaries idempotently", async () => {
     const legacyStorage = new MemoryStorage();
     const current = makeLegacyFixture("legacy-replay", false, 30);
-    expect(
-      writeSave(current, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     const archived = [
       makeLegacyFixture("legacy-clear-1", true, 10),
       makeLegacyFixture("legacy-clear-2", true, 20),
@@ -560,8 +502,7 @@ describe("campaign repository transactions", () => {
     });
 
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.state.stages[0]).toMatchObject({
       status: "completed",
       activeRun: null,
@@ -591,9 +532,7 @@ describe("campaign repository transactions", () => {
       settings: { muted: true, reducedMotion: true },
       savedAt: 12,
     });
-    expect(
-      writeSave(tutorialSave, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(tutorialSave));
     const originalRaw = legacyStorage.getItem(STORAGE_KEY);
     const repository = new CampaignRepository<CampaignStoredRun>(
       campaignAuthority(() => null),
@@ -605,8 +544,7 @@ describe("campaign repository transactions", () => {
       },
     );
     const result = await repository.loadOrCreate("new-tab");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertOk(result);
     expect(result.value.state.stages[0]).toMatchObject({
       status: "unlocked",
       activeRun: null,
@@ -651,9 +589,7 @@ describe("campaign repository transactions", () => {
   it("deduplicates an identical current completion and archive", async () => {
     const legacyStorage = new MemoryStorage();
     const completed = makeLegacyFixture("same-clear", true, 10);
-    expect(
-      writeSave(completed, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(completed));
     const repository = new CampaignRepository(authority, {
       documentStore: new MemoryDocumentStore(),
       legacyStorage,
@@ -672,9 +608,7 @@ describe("campaign repository transactions", () => {
     const legacyStorage = new MemoryStorage();
     const current = makeLegacyFixture("same-clear", true, 10);
     const conflict = makeLegacyFixture("same-clear", true, 11);
-    expect(
-      writeSave(current, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     const documentStore = new MemoryDocumentStore();
     const repository = new CampaignRepository(authority, {
       documentStore,
@@ -691,9 +625,7 @@ describe("campaign repository transactions", () => {
   it("keeps legacy data and the new DB empty when archive reading fails", async () => {
     const legacyStorage = new MemoryStorage();
     const current = makeLegacyFixture("legacy-active", false, 10);
-    expect(
-      writeSave(current, { storage: legacyStorage, expected: null }).ok,
-    ).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     const originalRaw = legacyStorage.getItem(STORAGE_KEY);
     const documentStore = new MemoryDocumentStore();
     const repository = new CampaignRepository(authority, {
@@ -751,8 +683,7 @@ describe("campaign repository transactions", () => {
     documentStore.current = structuredClone(original);
     const repository = new CampaignRepository(authority, { documentStore, legacyStorage: null, legacyArchiveReader: null });
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.state.stages[0].bestScore).toBe(3);
     expect(migrated.value.state.stages[0].completion).toMatchObject({ run: { runId: "second" }, completedAt: 9 });
     expect(migrated.value.activeRuns[0]?.run).toEqual({ id: "replay", stageId: 1, phase: "active", steps: 8 });
@@ -782,14 +713,13 @@ describe("campaign repository transactions", () => {
   it("drops a retired active save without inventing completion", async () => {
     const legacyStorage = new MemoryStorage();
     const active = makeLegacyFixture("ongoing", false, 20);
-    expect(writeSave({ ...active, best: 2 }, { storage: legacyStorage, expected: null }).ok).toBe(true);
+    legacyStorage.setItem(STORAGE_KEY, JSON.stringify({ ...active, best: 2 }));
     const repository = new CampaignRepository<CampaignStoredRun>(campaignAuthority(() => null), {
       documentStore: new MemoryDocumentStore(), legacyStorage,
       migrateLegacyRun: (save) => ({ kind: "legacy", save }), legacyArchiveReader: null,
     });
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.state.stages[0]).toMatchObject({ status: "unlocked", completion: null, bestScore: null });
     expect(migrated.value.activeRuns).toEqual([]);
   });
@@ -812,8 +742,7 @@ describe("retired Chapter 1 cleanup", () => {
     expect((await repository.loadOrCreate("new-tab")).ok).toBe(false);
     expect(store.current).toEqual(untouched);
     const cleaned = await repository.loadOrCreate("new-tab");
-    expect(cleaned.ok).toBe(true);
-    if (!cleaned.ok) return;
+    assertOk(cleaned);
     expect(cleaned.value.activeRuns).toEqual([]);
     expect(cleaned.value.recoveries).toEqual([]);
     expect(cleaned.value.state.stages[0].activeRun).toBeNull();
@@ -851,5 +780,33 @@ describe("retired Chapter 1 cleanup", () => {
     expect(loaded.ok && loaded.value.activeRuns).toEqual([]);
     expect(storage.getItem(STORAGE_KEY)).toBeNull();
     expect(storage.getItem("one-line-per-death:legacy-onboarding:v1")).toBeNull();
+  });
+
+  it.each([
+    ["without a layout", makeLegacyFixture("old-clear", true, 10)],
+    ["of layout 1", { ...makeLegacyFixture("old-clear", true, 10), state: { ...makeLegacyFixture("old-clear", true, 10).state, layoutVersion: 1 as const } }],
+    ["of layout 3", createClearedSave("old-tab")],
+  ])("keeps a clear %s that could not be summarized while the archive was unreadable", async (_, clear) => {
+    const storage = new MemoryStorage() as MemoryStorage & { removeItem: (key: string) => void };
+    storage.removeItem = (key) => { storage.values.delete(key); };
+    const documentStore = new MemoryDocumentStore();
+    const open = (legacyArchiveReader?: null) => new CampaignRepository<CampaignStoredRun>(campaignAuthority(() => null), {
+      documentStore, legacyStorage: storage, legacyArchiveReader, migrateLegacyRun: (save) => ({ kind: "legacy", save }),
+    }).loadOrCreate("tab");
+    assertOk(await open(null));
+
+    const bytes = JSON.stringify(clear);
+    storage.setItem(STORAGE_KEY, bytes);
+    // Without a reader the repository opens the real archive, which does not exist here.
+    const unreadable = await open();
+    assertOk(unreadable);
+    expect(unreadable.value.state.stages[0].completion).toBeNull();
+    expect(storage.getItem(STORAGE_KEY)).toBe(bytes);
+
+    const readable = await open(null);
+    assertOk(readable);
+    expect(readable.value.state.stages[0].status).toBe("completed");
+    expect(readable.value.state.stages[1].status).toBe("unlocked");
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
   });
 });

@@ -1,17 +1,12 @@
-import type { SceneComposition } from "../campaign/level";
-import { spatialCondition } from "../campaign/spatial/engine";
-import type { SpatialBody, SpatialComposition, SpatialSurface } from "../campaign/spatial/types";
+import { spatialCondition } from "../campaign/spatial/conditions";
+import type { SpatialBody, SpatialSurface } from "../campaign/spatial/types";
 import type { Location, WorldState } from "../campaign/types";
 
-export const SPATIAL_LEFT = 80;
-export const SPATIAL_FLOOR = 400;
-export const SPATIAL_X = 80;
-export const SPATIAL_Y = 65;
-export const SPATIAL_Z = 30;
-
-export function isSpatialScene(scene?: SceneComposition): scene is SpatialComposition {
-  return !!scene && "spatial" in scene && !!scene.spatial;
-}
+const SPATIAL_LEFT = 80;
+const SPATIAL_FLOOR = 400;
+const SPATIAL_X = 80;
+const SPATIAL_Y = 65;
+const SPATIAL_Z = 30;
 
 /** The same world units as the simulation: a point is an actor's feet or a body's origin. */
 export function projectSpatialPoint(point: Pick<Location, "x" | "y"> & { z?: number }) {

@@ -37,7 +37,6 @@ function dynamics(outcome: "done" | "blocked" | "failure" = "done"): StageDynami
     advance: (world) => ({ world, events: [], canChange: false }),
     segmentComplete: (world) => world.entities.goal.properties.done === true,
     nextSegment: (world) => ({ ...structuredClone(world), segmentId: "02-2" }),
-    sealAfter: () => null,
   };
 }
 
@@ -79,5 +78,17 @@ describe("shared chapter run", () => {
     const damaged = structuredClone(next) as unknown as { presentationHistory: { id: string }[] };
     damaged.presentationHistory[0].id = "";
     expect(parseStageRun(damaged)).toBeNull();
+  });
+
+  it("rejects empty array slots, which IndexedDB can hold but JSON cannot", () => {
+    const next = advanceStage(started(), dynamics("failure"));
+    const withSlot = (listOf: (run: typeof next) => unknown[]) => {
+      const damaged = structuredClone(next);
+      listOf(damaged).length++;
+      return damaged;
+    };
+    expect(parseStageRun(withSlot((run) => run.world.facts))).toBeNull();
+    expect(parseStageRun(withSlot((run) => run.events))).toBeNull();
+    expect(parseStageRun(withSlot((run) => run.notebook.instructions))).toBeNull();
   });
 });

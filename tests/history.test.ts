@@ -14,8 +14,8 @@ import {
   STORAGE_KEY,
   loadSave,
   makeSave,
+  parseSave,
   type StorageLike,
-  writeSave,
 } from "../src/game/storage";
 import type {
   Action,
@@ -117,7 +117,7 @@ describe("run history", () => {
 
     const storage = new MemoryStorage();
     const save = makeSave(state, { writer: "tab-a", savedAt: 1 });
-    expect(writeSave(save, { storage, expected: null }).ok).toBe(true);
+    storage.setItem(STORAGE_KEY, JSON.stringify(save));
     expect(loadSave(storage)).toEqual({ ok: true, value: save });
   });
 
@@ -189,16 +189,31 @@ describe("run history", () => {
     });
   });
 
-  it("rejects invalid optional history references without replacing saved bytes", () => {
-    const storage = new MemoryStorage();
+  it("rejects repeated history revisions, even beyond the safe integer range", () => {
+    const state = step(startRun(addInstruction(
+      { ...newRun(false), canWrite: true },
+      "구덩이도 그냥 걸어",
+      interpretation("advance", ["pit"]),
+    )));
+    const withRevisions = (...revisions: number[]) => parseSave(JSON.stringify(makeSave({
+      ...state,
+      revision: revisions.at(-1)!,
+      history: { ...state.history!, entries: state.history!.entries.map((entry, index) => ({ ...entry, revision: revisions[index] })) },
+    }, { writer: "tab-a", savedAt: 1 })));
+
+    expect(state.history!.entries).toHaveLength(2);
+    expect(withRevisions(1, 2).ok).toBe(true);
+    expect(withRevisions(2, 2).ok).toBe(false);
+    expect(withRevisions(2 ** 53, 2 ** 53).ok).toBe(false);
+  });
+
+  it("rejects invalid optional history references", () => {
     const state = step(startRun(addInstruction(
       { ...newRun(false), canWrite: true },
       "구덩이도 그냥 걸어",
       interpretation("advance", ["pit"]),
     )));
     const original = makeSave(state, { writer: "tab-a", savedAt: 1 });
-    expect(writeSave(original, { storage, expected: null }).ok).toBe(true);
-    const originalBytes = storage.getItem(STORAGE_KEY);
     const damaged = {
       ...original,
       state: {
@@ -214,9 +229,8 @@ describe("run history", () => {
       },
     } as SaveData;
 
-    const result = writeSave(damaged, { storage });
+    const result = parseSave(JSON.stringify(damaged));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("semantic");
-    expect(storage.getItem(STORAGE_KEY)).toBe(originalBytes);
   });
 });

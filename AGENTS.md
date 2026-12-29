@@ -34,7 +34,7 @@
 
 ## 구현·저장 경계
 
-- React·TypeScript·Vite·Canvas 2D와 Node.js API를 사용한다. `src/game/`는 1장 코어, `src/campaign/spatial/`은 후속 장 실행기, `src/components/`는 공용 UI, `src/render/`는 재생, `server/`·`api/`는 서버 경계다.
+- React·TypeScript·Vite·Canvas 2D와 Node.js API를 사용한다. `src/game/`는 1장 코어, `src/campaign/spatial/`은 후속 장 실행기, `src/chapter-one/`과 `src/campaign-play/`는 각각 1장과 후속 장의 화면, `src/components/`는 공용 UI, `src/render/`는 재생, `server/`·`api/`는 서버 경계다.
 - AI는 메모의 행동과 조건만 해석한다. 코어가 물리·성공·비용을 확정하고 저장한 뒤 Canvas가 재생한다. 프레임 속도가 판정에 영향을 주지 않게 한다.
 - 프롤로그·1장은 Jev, 이후 장은 DeepSeek를 사용한다. 캠페인은 기본 추론 비활성화, 요청당 한 번, 최대 8초다. 자동 재호출이나 대체 해석을 넣지 않는다.
 - 현재 메모·진행·행동은 자동 저장하고, 완료 후에는 완료·해금·최고 기록·마지막 완료 참조와 시각만 남긴다. 완료 회차의 전체 기록은 누적하지 않는다. 다중 창 충돌은 정지하고 알린다.
@@ -53,7 +53,7 @@
 ## 보안·운영·Git
 
 - 새 작업은 `codex/` 브랜치에서 진행하고 GitHub PR로 검토·통합한다. `main`에 직접 커밋·푸시하지 않는다.
-- PR 제목과 본문을 작성하거나 수정할 때는 `humanizer` 스킬을 참고한다. 겪었던 문제와 바뀐 동작부터 쉬운 문장으로 설명하고, 검증 결과와 남은 한계를 간결하게 적는다.
+- PR 제목과 본문을 작성하거나 수정할 때는 `humanize-korean` 스킬의 `references/quick-rules.md`를 참고한다. 겪었던 문제와 바뀐 동작부터 쉬운 문장으로 설명하고, 검증 결과와 남은 한계를 간결하게 적는다.
 
 - API 키는 서버에서만 읽고 `VITE_` 접두어를 붙이지 않는다. 키가 없으면 복구 가능한 오류를 표시한다. 실제 플레이에 모킹·키워드 대체 해석을 넣지 않으며 지침 원문·비밀값은 로그에 남기지 않는다.
 - `.env.local`, `.vercel/`, `node_modules/`, `dist/`, `artifacts/`는 추적하지 않는다. 커밋에는 해당 작업 파일만 포함하고 `git diff --check`와 스테이징 내용을 확인한다. 커밋·원격 전송·배포의 완료 상태는 각각 보고한다.
@@ -62,10 +62,8 @@
 
 ## 필요할 때 읽을 문서
 
-- 게임 규칙 변경: [메모 수칙](docs/game-rules.md), [공용 플레이 계약](docs/stage-design/00-play-contract.md)
-- 장·물체·연출 변경: [스테이지 설계](docs/stage-design/README.md), [공간 실행기](docs/spatial-implementation.md), [스토리](docs/story-concept.md)
-- AI 해석·비용 조정: [Jev 평가](docs/jev-evaluation-2026-09-21.md), [DeepSeek 평가](docs/campaign-deepseek-probe.md)
-- 구현 현황·호환성·실측 확인: [캠페인 구현](docs/campaign-implementation.md), [검증 기록](docs/verification.md). 과거 실험은 [기록 안내](docs/history/README.md)에서 구분한다.
+- 게임 규칙 변경: [메모 수칙](docs/game-rules.md)
+- 장·물체·연출·이야기 변경: [스테이지 설계](docs/stage-design.md)
+- 코드 책임·저장 호환성·검사 범위: [구현](docs/implementation.md)
+- AI 해석 요청과 오류: [API](docs/api.md)
 - 공개 배포·검색·공유 설정: [운영 준비](docs/publishing.md)
-
-이 지침은 [OpenAI의 Astra 지침 정리 가이드](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)에 따라 작업 경계와 프로젝트 고유 계약을 중심으로 유지한다.

@@ -1,6 +1,7 @@
-import { chromium, expect, type Page } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import type { RunState } from "../src/game/types";
+import { chapterCard, storedCampaign } from "./lib/campaign-page";
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
@@ -13,24 +14,12 @@ const notes = [
   { text: "천장이 낮으면 숙여", action: "duck", appliesTo: ["lowCeiling", "pitCeilingPath", "spikesCeilingPath"] },
   { text: "샛길이 있으면 우회해", action: "detour", appliesTo: ["pitCeilingPath", "spikesCeilingPath"] },
 ];
-async function documentFor(page: Page): Promise<any> {
-  return page.evaluate(() => new Promise((resolve, reject) => {
-    const request = indexedDB.open("one-line-per-death:campaign");
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      const db = request.result;
-      const read = db.transaction("campaign").objectStore("campaign").get("root");
-      read.onsuccess = () => { resolve(read.result); db.close(); };
-      read.onerror = () => { reject(read.error); db.close(); };
-    };
-  }));
-}
 async function run(): Promise<RunState> {
-  const data = await documentFor(page);
+  const data = await storedCampaign(page);
   return data.activeRuns.find((item: any) => item.payload.kind === "legacy").payload.save.state;
 }
 async function phase() {
-  const data = await documentFor(page);
+  const data = await storedCampaign(page);
   const active = data.activeRuns.find((item: any) => item.payload.kind === "legacy");
   return active ? active.payload.save.state.phase : data.state.stages[0].completion ? "cleared" : null;
 }
@@ -83,16 +72,15 @@ try {
     if (i === 1) await expect(page.locator(".chapter-learning-hint")).toContainText("천장이 낮으면 숙여");
     if (i === 2) await expect(page.locator(".chapter-learning-hint")).toHaveCount(0);
   }
-  const final = await documentFor(page);
+  const final = await storedCampaign(page);
   expect(final.state.stages[0].bestScore).toBe(3);
   expect(final.state.stages[0].status).toBe("completed");
   expect(final.activeRuns).toHaveLength(0);
   expect(final).not.toHaveProperty("archives");
   await expect(page.getByRole("button", { name: "지난 메모 보기", exact: true })).toHaveCount(0);
-  const chapter2 = page.locator(".roadmap-stop").filter({ has: page.getByRole("heading", { name: "비에 잠긴 회랑", exact: true }) });
-  await expect(chapter2.getByRole("button", { name: /들어가기|이어 걷기/ })).toBeEnabled({ timeout: 15000 });
+  await expect(chapterCard(page).getByRole("button", { name: /들어가기|이어 걷기/ })).toBeEnabled({ timeout: 15000 });
   await page.screenshot({ path: "artifacts/chapter-six/unlocked.png", fullPage: true });
-  await page.locator(".roadmap-stop").filter({ has: page.getByRole("heading", { name: "기억의 던전", exact: true }) }).getByRole("button", { name: /새 모험 시작/ }).click();
+  await chapterCard(page, "기억의 던전").getByRole("button", { name: /새 모험 시작/ }).click();
   // A completed chapter creates a new six-scene run, preserving only its summary.
   await page.getByRole("button", { name: /모험 이어하기/ }).click();
   expect((await run()).layoutVersion).toBe(3);

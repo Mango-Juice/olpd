@@ -1,5 +1,4 @@
-import { createServer, request as httpRequest } from "node:http";
-import type { AddressInfo } from "node:net";
+import { request as httpRequest } from "node:http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CampaignInterpretResult } from "../server/campaign-contracts.ts";
 import { handleCampaignInterpret } from "../server/campaign-http.ts";
@@ -10,8 +9,8 @@ import {
 } from "../server/campaign-service.ts";
 import { resetRateLimitsForTests } from "../server/rate-limit.ts";
 import { resolveStage } from "../src/campaign/registry.ts";
-import { GARDEN_STAGE } from "./fixtures/campaign-worlds/garden.ts";
 import type { WorldState } from "../src/campaign/types.ts";
+import { withServer } from "./fixtures/http-server.ts";
 
 process.env.AI_STRUCTURED_LOGS = "false";
 const RAIN_STAGE = resolveStage(2)!;
@@ -65,19 +64,24 @@ afterEach(() => {
 });
 
 describe("campaign service request boundary", () => {
-  it("derives actor gravity from its current public room instead of the last catalog spawn", () => {
-    const world = GARDEN_STAGE.practice.enter(null);
-    const marker = Object.values(world.entities).find((entity) => entity.properties.kind === "room-gravity-marker" && entity.properties.gravity === "up")!;
-    expect(marker).toBeDefined();
-    world.actors.hero.location = { ...marker.location };
-    for (const id of world.actors.hero.carrying) world.entities[id].location = { ...marker.location };
-    world.actors.hero.capabilities = ["teleport", "gravity:down"];
-    marker.properties.gravity = "left";
-    const context = campaignContext({ ...validRequest(), stageId: 5, world }, (id) => id === 5 ? GARDEN_STAGE : null);
-    expect(context.world.actors.hero.capabilities).toContain("gravity:up");
-    expect(context.world.actors.hero.capabilities).not.toContain("gravity:down");
-    expect(context.world.actors.hero.capabilities).not.toContain("teleport");
-    expect(context.world.entities[marker.id].properties.gravity).toBe("up");
+  it("names a repeated entity id after the first scene that uses it", () => {
+    const tower = resolveStage(9)!;
+    const world = tower.segments.find((segment) => segment.id === "09-v2-4")!.enter(null);
+    const { world: known } = campaignContext({ ...validRequest(), stageId: 9, world });
+    expect(known.entities.stairs.name).toBe(tower.segments[0].enter(null).entities.stairs.name);
+    expect(known.entities.stairs.name).not.toBe(world.entities.stairs.name);
+  });
+
+  it("keeps the gravity an actor reached mid-scene but no other claimed capability", () => {
+    const garden = resolveStage(5)!;
+    const world = garden.segments[0].enter(null);
+    const request = { ...validRequest(), stageId: 5 as const, world };
+    world.actors.hero.capabilities = ["teleport", "gravity:up"];
+    const { capabilities } = campaignContext(request).world.actors.hero;
+    expect(capabilities).toContain("gravity:up");
+    expect(capabilities).not.toContain("teleport");
+    world.actors.hero.capabilities = ["gravity:sideways"];
+    expect(campaignContext(request).world.actors.hero.capabilities).toEqual(garden.segments[0].enter(null).actors.hero.capabilities);
   });
   it.each([
     [
@@ -211,24 +215,11 @@ describe("campaign service request boundary", () => {
   });
 });
 
-async function withCampaignServer<T>(
-  run: (base: string) => Promise<T>,
-): Promise<T> {
-  const server = createServer((req, res) => {
-    void handleCampaignInterpret(req, res);
-  });
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve());
-  });
-  const { port } = server.address() as AddressInfo;
-  try {
-    return await run(`http://127.0.0.1:${port}/api/campaign-interpret`);
-  } finally {
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
-    );
-  }
+function withCampaignServer(run: (url: string) => Promise<void>): Promise<void> {
+  return withServer(
+    (req, res) => void handleCampaignInterpret(req, res),
+    (url) => run(`${url}/api/campaign-interpret`),
+  );
 }
 
 function oversizedContentLength(url: string): Promise<{

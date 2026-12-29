@@ -1,7 +1,7 @@
-export type MusicWaveform = "sine" | "triangle" | "sawtooth";
+type MusicWaveform = "sine" | "triangle" | "sawtooth";
 export type MusicIntensity = "intro" | "main" | "climax";
 
-export interface MusicNote {
+interface MusicNote {
   beat: number;
   duration: number;
   frequency: number;
@@ -10,7 +10,7 @@ export interface MusicNote {
 }
 
 /** A complete, self-contained arrangement of one chapter motif. */
-export interface MusicLayer {
+interface MusicLayer {
   notes: readonly MusicNote[];
 }
 
@@ -24,28 +24,6 @@ export interface MusicTrack {
 }
 
 export const MEMORY_DUNGEON_STAGE_ID = "memory-dungeon";
-export const RAIN_CORRIDOR_STAGE_ID = "rain-corridor";
-export const CLOCKWORK_KITCHEN_STAGE_ID = "clockwork-kitchen";
-export const WIND_FORGE_STAGE_ID = "wind-forge";
-export const INVERTED_GARDEN_STAGE_ID = "inverted-garden";
-export const LANTERN_STOREHOUSE_STAGE_ID = "lantern-storehouse";
-export const COUNTERWEIGHT_THEATRE_STAGE_ID = "counterweight-theatre";
-export const FOG_SIGNAL_YARD_STAGE_ID = "fog-signal-yard";
-export const INNER_BELL_TOWER_STAGE_ID = "inner-bell-tower";
-export const RETURNLESS_WARDEN_STAGE_ID = "returnless-warden";
-
-export const MUSIC_STAGE_IDS = [
-  MEMORY_DUNGEON_STAGE_ID,
-  RAIN_CORRIDOR_STAGE_ID,
-  CLOCKWORK_KITCHEN_STAGE_ID,
-  WIND_FORGE_STAGE_ID,
-  INVERTED_GARDEN_STAGE_ID,
-  LANTERN_STOREHOUSE_STAGE_ID,
-  COUNTERWEIGHT_THEATRE_STAGE_ID,
-  FOG_SIGNAL_YARD_STAGE_ID,
-  INNER_BELL_TOWER_STAGE_ID,
-  RETURNLESS_WARDEN_STAGE_ID,
-] as const;
 
 const n = (
   beat: number,
@@ -152,17 +130,18 @@ const returnlessWarden = layeredTrack(64, 0.13,
   [n(2, 2.6, 523.25, .019), n(6, 2.6, 587.33, .019), n(10, 2.6, 659.25, .019), n(14, 1.5, 783.99, .018)]);
 
 /** Complete campaign registry; stage progress does not affect this music data. */
-export const MUSIC_TRACKS: Readonly<Record<string, MusicTrack>> = {
+/** Keyed by the chapter's `slug` in the campaign catalog. */
+const MUSIC_TRACKS: Readonly<Record<string, MusicTrack>> = {
   [MEMORY_DUNGEON_STAGE_ID]: memoryDungeon,
-  [RAIN_CORRIDOR_STAGE_ID]: rainCorridor,
-  [CLOCKWORK_KITCHEN_STAGE_ID]: clockworkKitchen,
-  [WIND_FORGE_STAGE_ID]: windForge,
-  [INVERTED_GARDEN_STAGE_ID]: invertedGarden,
-  [LANTERN_STOREHOUSE_STAGE_ID]: lanternStorehouse,
-  [COUNTERWEIGHT_THEATRE_STAGE_ID]: counterweightTheatre,
-  [FOG_SIGNAL_YARD_STAGE_ID]: fogSignalYard,
-  [INNER_BELL_TOWER_STAGE_ID]: innerBellTower,
-  [RETURNLESS_WARDEN_STAGE_ID]: returnlessWarden,
+  "rain-corridor": rainCorridor,
+  "clockwork-kitchen": clockworkKitchen,
+  "wind-forge": windForge,
+  "inverted-garden": invertedGarden,
+  "lantern-storehouse": lanternStorehouse,
+  "counterweight-theatre": counterweightTheatre,
+  "fog-signal-yard": fogSignalYard,
+  "inner-bell-tower": innerBellTower,
+  "returnless-warden": returnlessWarden,
 };
 
 export function getMusicTrack(stageId: string): MusicTrack | undefined {
@@ -173,7 +152,7 @@ export function musicNotes(track: MusicTrack, intensity: MusicIntensity = "main"
   return track.layers[intensity].notes;
 }
 
-export function secondsPerBeat(track: MusicTrack) {
+function secondsPerBeat(track: MusicTrack) {
   return 60 / track.bpm;
 }
 

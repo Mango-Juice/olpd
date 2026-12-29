@@ -42,4 +42,13 @@ describe("attempt-scoped observation logic", () => {
     expect(evaluateCondition(world(), { kind: "all", predicates: [] })).toBe(true);
     expect(evaluateCondition(world(), { kind: "any", predicates: [] })).toBe(false);
   });
+  it("compares numbers in order and never orders words", () => {
+    const state = world();
+    state.facts.push({ entity: "signal", property: "level", value: 3, attempt: 2, tick: 2 });
+    const level = (comparison: "lt" | "lte" | "gt" | "gte", value: number | string) =>
+      evaluateCondition(state, { kind: "property", entity: "signal", property: "level", comparison, value, source: "remembered" });
+    expect([level("lt", 3), level("lte", 3), level("gt", 3), level("gte", 3)]).toEqual([false, true, false, true]);
+    expect([level("lt", 4), level("gt", 2), level("lte", 2), level("gte", 4)]).toEqual([true, true, false, false]);
+    expect(level("gte", "3")).toBe("unknown");
+  });
 });

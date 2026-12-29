@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { deepSeekPublicWorld } from "../server/campaign-deepseek";
+import { deepSeekPublicWorld } from "../server/campaign-world-context";
 import { makeEntity, makeWorld } from "../src/campaign/level";
 
 describe("campaign AI public context", () => {
   it("shares presentation schema, omits empty fields, and preserves actor inventory state", () => {
-    const world = makeWorld(8, "08-context", [
-      makeEntity("plain", "돌", "08-context", 0),
-      makeEntity("left", "왼쪽 손잡이", "08-context", 1, { description: "한 번 당기는 고정 손잡이", properties: { actuator: true, open: false } }),
-      makeEntity("right", "오른쪽 손잡이", "08-context", 2, { properties: { actuator: true, open: true } }),
+    const world = makeWorld(8, "08-v2-1", [
+      makeEntity("plain", "돌", "08-v2-1", 0),
+      makeEntity("left", "왼쪽 손잡이", "08-v2-1", 1, { description: "한 번 당기는 고정 손잡이", properties: { actuator: true, open: false } }),
+      makeEntity("right", "오른쪽 손잡이", "08-v2-1", 2, { properties: { actuator: true, open: true } }),
     ]);
     world.actors.hero.riding = "plain";
-    world.actors.keeper = { id: "keeper", location: { region: "08-context", x: 0, y: 0 }, holding: null, carrying: [], riding: null, capabilities: ["rail-only"] };
+    world.actors.keeper = { id: "keeper", location: { region: "08-v2-1", x: 0, y: 0 }, holding: null, carrying: [], riding: null, capabilities: ["rail-only"] };
     const context = deepSeekPublicWorld(world);
     expect(context.propertySchema).toMatchObject({
       actuator: { label: expect.any(String), booleanMeanings: { true: expect.any(String), false: expect.any(String) } },
@@ -26,10 +26,10 @@ describe("campaign AI public context", () => {
   });
 
   it("keeps only the latest public fact per entity property in the current attempt", () => {
-    const world = makeWorld(8, "08-context", [
-      makeEntity("window", "관측창", "08-context", 0, { properties: { connectedTo: "east", kind: "internal" } }),
-      makeEntity("east", "동쪽 손잡이", "08-context", 1),
-      makeEntity("west", "서쪽 손잡이", "08-context", 2),
+    const world = makeWorld(8, "08-v2-1", [
+      makeEntity("window", "관측창", "08-v2-1", 0, { properties: { connectedTo: "east", kind: "internal" } }),
+      makeEntity("east", "동쪽 손잡이", "08-v2-1", 1),
+      makeEntity("west", "서쪽 손잡이", "08-v2-1", 2),
     ]);
     world.attempt = 2;
     world.facts = [
@@ -43,5 +43,17 @@ describe("campaign AI public context", () => {
     expect(JSON.stringify(context)).not.toContain("secret");
     expect(JSON.stringify(context)).not.toContain("tick");
     expect(JSON.stringify(context)).not.toContain("attempt");
+  });
+
+  it("omits unused numeric physics and hidden answer metadata", () => {
+    const world = makeWorld(2, "02-v2-1", [makeEntity("box", "상자", "02-v2-1", 4, {
+      weight: 73, capacity: 91, reach: 22,
+      properties: { open: false, _solution: "secret-answer", recipient: "secret-recipient" },
+    })]);
+    const context = deepSeekPublicWorld(world);
+    const box = context.entities.find((entity) => entity.id === "box")!;
+    for (const key of ["weight", "capacity", "reach"]) expect(box).not.toHaveProperty(key);
+    expect(box.properties).toEqual({ open: false });
+    expect(JSON.stringify(context)).not.toContain("secret-");
   });
 });

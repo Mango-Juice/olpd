@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import type {
   FormEventHandler,
   ReactNode,
-  Ref,
 } from "react";
 import "./PlayChrome.css";
 
-export interface PlayHeaderProps {
+interface PlayHeaderProps {
   actions: ReactNode;
   actionsLabel?: string;
 }
@@ -24,7 +23,7 @@ export function PlayHeader({ actions, actionsLabel = "게임 설정" }: PlayHead
   );
 }
 
-export interface PlayIntroProps {
+interface PlayIntroProps {
   eyebrow?: ReactNode;
   title?: ReactNode;
   description?: ReactNode;
@@ -61,7 +60,7 @@ export function PlayLayout({ children }: { children: ReactNode }) {
   return <main className="layout">{children}</main>;
 }
 
-export interface PlayStageProgressProps {
+interface PlayStageProgressProps {
   chapter: number;
   stages: readonly { id: string; title: string }[];
   currentId: string;
@@ -118,30 +117,23 @@ export function PlayStageProgress({
   );
 }
 
-function setRef<T>(ref: Ref<T> | undefined, value: T | null) {
-  if (typeof ref === "function") ref(value);
-  else if (ref) ref.current = value;
-}
-
-export interface PlayNotebookProps {
+interface PlayNotebookProps {
   count: number;
   children: ReactNode;
-  notebookRef?: Ref<HTMLDetailsElement>;
   className?: string;
 }
 
 export function PlayNotebook({
   count,
   children,
-  notebookRef,
   className,
 }: PlayNotebookProps) {
-  const localRef = useRef<HTMLDetailsElement>(null);
+  const notebook = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     const query = window.matchMedia("(min-width: 801px)");
     const openOnDesktop = () => {
-      if (query.matches && localRef.current) localRef.current.open = true;
+      if (query.matches && notebook.current) notebook.current.open = true;
     };
     openOnDesktop();
     query.addEventListener("change", openOnDesktop);
@@ -151,10 +143,7 @@ export function PlayNotebook({
   return (
     <details
       className={`notebook paper${className ? ` ${className}` : ""}`}
-      ref={(node) => {
-        localRef.current = node;
-        setRef(notebookRef, node);
-      }}
+      ref={notebook}
     >
       <summary className="notebook-summary">
         <span>용사의 메모장 · {count}개의 기억</span>
@@ -170,7 +159,7 @@ export function PlayNotebook({
   );
 }
 
-export interface PlayHintsProps {
+interface PlayHintsProps {
   hints: readonly string[];
   resetKey: string;
 }
@@ -221,7 +210,7 @@ export function PlayHints({ hints, resetKey }: PlayHintsProps) {
   );
 }
 
-export interface PlayComposerProps {
+interface PlayComposerProps {
   children: ReactNode;
   onSubmit: FormEventHandler<HTMLFormElement>;
   ariaLabel?: string;

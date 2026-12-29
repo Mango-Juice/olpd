@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STAGES } from "../src/campaign/catalog";
 import { resolveStage } from "../src/campaign/registry";
-import { allStageSegments } from "../src/campaign/level";
-import { parseWorldState } from "../src/campaign/run-validation";
+import { parseWorldState } from "../src/campaign/world-validation";
 import { createCampaignRun } from "../src/campaign/run";
 import { campaignAuthority } from "../src/campaign/authority";
 import { resolveProgramBindings } from "../src/campaign/bindings";
@@ -12,22 +11,21 @@ import { ROOMS } from "../src/game/content";
 describe("implemented document content contract", () => {
   it("ships 60 compact scenes with revised IDs and valid fresh saves", () => {
     let total = ROOMS.length;
-    expect(STAGES[0]).toMatchObject({ segments: 6, coreSegments: 6, onboardingSegments: 0 });
+    expect(STAGES[0]).toMatchObject({ segments: 6 });
     const authority = campaignAuthority(resolveStage);
     for (const summary of STAGES.slice(1)) {
       const stage = resolveStage(summary.id)!;
       expect(stage, summary.title).not.toBeNull();
-      expect(stage.segments).toHaveLength(summary.coreSegments);
-      expect(stage.onboarding ?? []).toHaveLength(summary.onboardingSegments);
+      expect(stage.segments).toHaveLength(summary.segments);
       expect(stage.contentRevision).toBe("spatial-v1");
-      const scenes = allStageSegments(stage);
+      const scenes = stage.segments;
       total += scenes.length;
       expect(scenes).toHaveLength(summary.segments);
       expect(new Set(scenes.map((scene) => scene.id)).size).toBe(scenes.length);
-      expect(stage.segments.map((scene) => scene.id)).toEqual(Array.from({ length: summary.coreSegments }, (_, index) => `${String(stage.id).padStart(2, "0")}-v2-${index + 1}`));
+      expect(stage.segments.map((scene) => scene.id)).toEqual(Array.from({ length: summary.segments }, (_, index) => `${String(stage.id).padStart(2, "0")}-v2-${index + 1}`));
       const run = createCampaignRun(`content-contract-${stage.id}`, stage);
       expect(authority.parse({ kind: "world", run }), `fresh ${stage.id}`).not.toBeNull();
-      for (const scene of [...scenes, stage.practice]) {
+      for (const scene of scenes) {
         expect(parseWorldState(scene.enter(null)), scene.id).not.toBeNull();
         const initial = scene.enter(null);
         const objects = initial.visible.filter((id) => initial.entities[id]?.properties.equipment !== true);
@@ -56,19 +54,9 @@ describe("implemented document content contract", () => {
     expect(propertyVisibility("recipient")).toBe("hidden");
   });
 
-  it("authors a visible default approach without solving any scene for free", () => {
+  it("solves no scene for free", () => {
     for (const summary of STAGES.slice(1)) {
-      const stage = resolveStage(summary.id)!;
-      for (const scene of stage.segments) {
-        const initial = scene.enter(null);
-        expect(scene.complete(initial), scene.id).toBe(false);
-        const action = scene.idleAction?.(initial) ?? null;
-        if (!action) continue;
-        expect(action).toMatchObject({ kind: "action", actor: "hero", verb: "move" });
-        expect(initial.visible).toContain(action.target);
-        const result = (scene.execute ?? (() => { throw new Error(`missing executor ${scene.id}`); }))(initial, action);
-        expect(scene.complete(result.world), `${scene.id}: ${result.reason}`).toBe(false);
-      }
+      for (const scene of resolveStage(summary.id)!.segments) expect(scene.complete(scene.enter(null)), scene.id).toBe(false);
     }
   });
 

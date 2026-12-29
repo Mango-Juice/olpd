@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   advancePlaybackTimeline,
   type PlaybackTimeline,
-} from "../src/hooks/useCanvasPlayback";
+} from "../src/render/playback-timeline";
 
 describe("shared canvas playback timeline", () => {
   it("crosses cues in order and completes exactly once", async () => {

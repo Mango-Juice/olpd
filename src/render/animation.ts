@@ -2,9 +2,10 @@ import type { Action, ExecutionEvent } from "../game/types";
 import type { StagePresentation } from "../campaign/run";
 import type { Verb } from "../campaign/types";
 import type { SpatialMotion } from "../campaign/spatial/types";
+import { PATH_START, pathTravel, plainTravel } from "./campaign-timing";
 import { projectSpatialPoint } from "./spatial-geometry";
 
-export type HeroPose =
+type HeroPose =
   | "idle"
   | "walk"
   | "jump"
@@ -49,8 +50,8 @@ export interface HeroFrame {
 
 export const FLOOR_Y = 402;
 export const START_X = 152;
-export const APPROACH_X = 430;
-export const EXIT_X = 836;
+const APPROACH_X = 430;
+const EXIT_X = 836;
 
 export const eventDuration = (event: ExecutionEvent) =>
   event.repeated ? 1400 : 4200;
@@ -107,7 +108,7 @@ export function soundCuesBetween(
       if (crossed(fromProgress, toProgress, land)) cues.push("land");
     }
   }
-  if (event.outcome === "death" && crossed(fromProgress, toProgress, 0.64))
+  if (event.outcome === "death" && crossed(fromProgress, toProgress, DEATH_AT))
     cues.push("death");
   if (
     event.outcome === "safe" &&
@@ -131,7 +132,7 @@ export function campaignActorVerb(
   )?.verb ?? null;
 }
 
-export function campaignPresentationVerb(
+function campaignPresentationVerb(
   presentation: StagePresentation,
 ): Verb | null {
   return campaignEvent(presentation)?.verb ?? null;
@@ -182,6 +183,8 @@ export function campaignSoundCuesBetween(
   return cues;
 }
 
+/** When a fatal step in Chapter 1 stops being a step: the death pose and its sound start together. */
+const DEATH_AT = 0.64;
 const clamp = (value: number, min = 0, max = 1) =>
   Math.min(max, Math.max(min, value));
 const mix = (from: number, to: number, amount: number) =>
@@ -191,7 +194,7 @@ const smooth = (value: number) => {
   return x * x * (3 - 2 * x);
 };
 
-export interface DetourPathPoint {
+interface DetourPathPoint {
   x: number;
   y: number;
   scale: number;
@@ -361,7 +364,7 @@ function deathFrame(event: ExecutionEvent, progress: number): HeroFrame {
   if (progress < 0.3) return approach(progress);
   const kind = fatalKind(event);
   const actionProgress = clamp((progress - 0.3) / 0.34);
-  if (progress < 0.64) {
+  if (progress < DEATH_AT) {
     const frame = actionFrame(event.action, actionProgress, 584);
     if (kind === "fall" && actionProgress > 0.65) {
       const fall = (actionProgress - 0.65) / 0.35;
@@ -372,7 +375,7 @@ function deathFrame(event: ExecutionEvent, progress: number): HeroFrame {
     }
     return frame;
   }
-  const t = smooth((progress - 0.64) / 0.36);
+  const t = smooth((progress - DEATH_AT) / (1 - DEATH_AT));
   if (kind === "fall") {
     return {
       x: mix(584, 598, t),
@@ -489,7 +492,7 @@ export function reviveHeroFrame(progress: number): HeroFrame {
   };
 }
 
-export interface CampaignHeroMotion {
+interface CampaignHeroMotion {
   presentation: StagePresentation;
   progress: number;
   from: { x: number; y: number; rotation: number };
@@ -554,9 +557,7 @@ export function campaignHeroFrame(motion: CampaignHeroMotion): HeroFrame {
     ? campaignPresentationVerb(presentation)
     : motion.verb;
   const interaction = !!verb && !directMovementVerb(verb) && verb !== "observe" && verb !== "remember";
-  const actionProgress = smooth(
-    clamp((p - (interaction ? 0.08 : 0.18)) / (interaction ? 0.3 : 0.58)),
-  );
+  const actionProgress = smooth(interaction ? clamp((p - PATH_START) / 0.3) : plainTravel(p));
   const moved = Math.hypot(to.x - from.x, to.y - from.y) > 1;
   const contactFacing: 1 | -1 = motion.contact
     ? motion.contact.x < from.x
@@ -668,7 +669,7 @@ export function spatialMotionPoint(motion: SpatialMotion, progress: number) {
     t: target };
 }
 
-export interface SpatialCampaignMotion extends CampaignHeroMotion {
+interface SpatialCampaignMotion extends CampaignHeroMotion {
   trace: SpatialMotion;
 }
 
@@ -677,7 +678,7 @@ export function spatialCampaignHeroFrame(motion: SpatialCampaignMotion): HeroFra
   const { presentation, trace } = motion;
   const p = clamp(motion.progress);
   if (presentation.outcome === "revive" || !trace.points.length) return campaignHeroFrame(motion);
-  const travel = clamp((p - .08) / .64);
+  const travel = pathTravel(p);
   const sampled = spatialMotionPoint(trace, travel)!;
   const projected = projectSpatialPoint(sampled);
   const first = trace.points[0];
@@ -693,7 +694,7 @@ export function spatialCampaignHeroFrame(motion: SpatialCampaignMotion): HeroFra
     ? projectSpatialPoint({ ...trace.contact, z: last.z }) : null;
   const contactAmount = contact ? Math.sin(clamp((p - .68) / .3) * Math.PI) : 0;
   const cause = trace.kind;
-  let pose: HeroPose = p < .08 ? "idle" : moving && travel < .98
+  let pose: HeroPose = p < PATH_START ? "idle" : moving && travel < .98
     ? trace.kind === "jump" || verb === "jump" ? "jump" : "walk"
     : campaignPose(verb, false);
   let x = projected.x, y = projected.y, opacity = 1, rotation = motion.to.rotation;

@@ -1,5 +1,5 @@
+/** The vocabulary of the scene declarations. */
 import type { Entity, Actor, Location, Scalar, StageId } from '../types';
-import type { SceneComposition } from '../level';
 
 /** Authored simulation data, never supplied by the language model. World units match scene floors. */
 export type SpatialCondition =
@@ -48,27 +48,25 @@ export interface SpatialRule {
   locations?: { entity: string; x: number; y: number; z?: number; otherwise?: { x: number; y: number; z?: number } }[];
 }
 export interface SpatialCycle { entity: string; property: string; values: Scalar[]; ticksPerValue?: number; locations?: { x: number; y: number; z?: number }[] }
+/** Where an actor starts, and anything that differs from a fresh actor. */
+export type SceneActor = { x: number; y?: number } & Partial<Omit<Actor, 'id' | 'location'>>;
 export interface SpatialSceneDefinition {
   id: string; title: string; goal: string;
+  /** Entry fills in each entity's region with this scene's id. */
   entities: Entity[];
-  hero?: Partial<Actor>;
-  keeper?: Partial<Actor>;
+  hero: SceneActor;
+  keeper?: SceneActor;
   surfaces: SpatialSurface[];
   bodies: SpatialBody[];
   interactions?: SpatialInteraction[];
   rules?: SpatialRule[];
   cycles?: SpatialCycle[];
   goals: SpatialCondition[];
-  /** Authored approach target for explicit movement checks; never an automatic action. */
-  defaultTarget: string;
   ceiling?: number;
   /** Explicit player-named paths, never chosen from hidden safety information. */
   routes?: Record<string, { x: number; y: number; z?: number }[]>;
   carry?: { from: string; to: string; properties?: Record<string, string>; location?: boolean }[];
   hints?: readonly [string, string, string];
-}
-export interface SpatialComposition extends SceneComposition {
-  spatial: { bodies: SpatialBody[]; surfaces: SpatialSurface[]; ceiling?: number };
 }
 export interface SpatialChapterDefinition {
   id: Exclude<StageId, 1>; title: string; objective: string;

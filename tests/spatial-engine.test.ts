@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { makeEntity } from '../src/campaign/level';
-import { advanceSpatialWorld, createSpatialStage, executeSpatialAction, spatialCondition } from '../src/campaign/spatial/engine';
+import { advanceSpatialWorld } from '../src/campaign/spatial/dynamics';
+import { createSpatialStage } from '../src/campaign/spatial/stage';
+import { executeSpatialAction } from '../src/campaign/spatial/actions';
+import { spatialCondition } from '../src/campaign/spatial/conditions';
 import type { SpatialChapterDefinition, SpatialSceneDefinition } from '../src/campaign/spatial/types';
 import type { PhysicalAction, WorldState } from '../src/campaign/types';
 
 function scene(partial: Partial<SpatialSceneDefinition> = {}): SpatialSceneDefinition {
   const region = '02-test';
-  return { id: region, title: 'test', goal: 'reach', entities: [makeEntity('exit', 'exit', region, 9)],
-    surfaces: [{ from: 0, to: 10, y: 0 }], bodies: [], goals: [], defaultTarget: 'exit', ...partial };
+  return { id: region, title: 'test', goal: 'reach', hero: { x: 0 }, entities: [makeEntity('exit', 'exit', region, 9)],
+    surfaces: [{ from: 0, to: 10, y: 0 }], bodies: [], goals: [], ...partial };
 }
 function chapter(definition: SpatialSceneDefinition): SpatialChapterDefinition {
   return { id: 2, title: 'test', objective: 'test', scenes: [definition], story: { afterSegment: definition.id, object: 'exit', text: '' } };
@@ -116,7 +119,7 @@ describe('shared spatial engine', () => {
   it('cannot pass through a spring door while holding the fixed door open', () => {
     const door = makeEntity('door', 'door', '02-test', 4, { properties: { open: false } });
     const definition = chapter(scene({ entities: [door, makeEntity('exit', 'exit', '02-test', 9)],
-      hero: { location: { region: '02-test', x: 3.5, y: 0 } },
+      hero: { x: 3.5 },
       bodies: [{ entity: 'door', width: 0.5, height: 2, kind: 'solid', active: { kind: 'property', entity: 'door', property: 'open', value: false } }],
       interactions: [{ kind: 'door', entity: 'door', spring: true }] }));
     const opened = executeSpatialAction(worldOf(definition.scenes[0]), act('open', 'door'), definition);
@@ -141,7 +144,7 @@ describe('shared spatial engine', () => {
     const shelf = makeEntity('shelf', 'shelf', '02-test', 2.5, { location: { region: '02-test', x: 2.5, y: 1 } });
     const platform = makeEntity('platform', 'platform', '02-test', 3);
     const definition = chapter(scene({ entities: [handle, ladder, shelf, platform],
-      hero: { location: { region: '02-test', x: 1.5, y: 0 } },
+      hero: { x: 1.5 },
       bodies: [{ entity: 'platform', width: 3, height: 0.2, kind: 'solid' }],
       interactions: [{ kind: 'handle', entity: 'handle' }, { kind: 'ladder', entity: 'ladder', destination: 'shelf' },
         { kind: 'transport', entity: 'platform', from: { x: 3, y: 0 }, to: { x: 4, y: 0 }, period: 2 }] }));
@@ -158,12 +161,22 @@ describe('shared spatial engine', () => {
     expect(board.world.actors.hero.location.x).toBe(1.5);
   });
 
+  it('replays a ladder climb from where the actor stood before the last stride', () => {
+    const ladder = makeEntity('ladder', 'ladder', '02-test', 2.5);
+    const shelf = makeEntity('shelf', 'shelf', '02-test', 2.8, { location: { region: '02-test', x: 2.8, y: 2 } });
+    const definition = chapter(scene({ entities: [ladder, shelf], hero: { x: 1.5 },
+      interactions: [{ kind: 'ladder', entity: 'ladder', destination: 'shelf' }] }));
+    const climb = executeSpatialAction(worldOf(definition.scenes[0]), act('climb', 'ladder'), definition);
+    expect(climb.outcome).toBe('done');
+    expect(climb.motion?.points).toEqual([{ x: 1.5, y: 0, t: 0 }, { x: 2.8, y: 2, t: 1 }]);
+  });
+
   it('releases a fixed handle when a ridden transport carries its holder away', () => {
     const handle = makeEntity('handle', 'handle', '02-test', 1.5);
     const platform = makeEntity('platform', 'platform', '02-test', 1.5);
     const door = makeEntity('door', 'door', '02-test', 4, { properties: { open: false } });
     const definition = chapter(scene({ entities: [handle, platform, door],
-      hero: { location: { region: '02-test', x: 1.5, y: 0 } },
+      hero: { x: 1.5 },
       interactions: [{ kind: 'handle', entity: 'handle' },
         { kind: 'transport', entity: 'platform', from: { x: 1.5, y: 0 }, to: { x: 3.5, y: 0 }, period: 2 }],
       rules: [{ when: { kind: 'holding', actor: 'hero', entity: 'handle' },
@@ -231,5 +244,94 @@ describe('shared spatial engine', () => {
     expect(closed.outcome).toBe('failure');
     expect(closed.motion?.kind).toBe('crush');
     expect(closed.motion?.contact?.x).toBe(4);
+  });
+});
+
+describe('handling rules', () => {
+  const item = (id: string, x = 0.3) => makeEntity(id, id, '02-test', x, { movable: true });
+  const inScene = (partial: Partial<SpatialSceneDefinition>) => {
+    const definition = chapter(scene(partial));
+    let world = worldOf(definition.scenes[0]);
+    return {
+      entity: (id: string) => world.entities[id],
+      hero: () => world.actors.hero,
+      do(verb: PhysicalAction['verb'], target: string, destination?: string, actor: 'hero' | 'keeper' = 'hero') {
+        const settled = untilSettled(world, definition, { ...act(verb, target, destination), actor });
+        world = settled.world;
+        return settled.outcome;
+      },
+    };
+  };
+
+  it('carries at most two things besides the worn letter', () => {
+    const play = inScene({ entities: [item('a'), item('b'), item('c')] });
+    expect([play.do('take', 'a'), play.do('take', 'b'), play.do('take', 'c')]).toEqual(['done', 'done', 'blocked']);
+    expect(play.entity('c').parent).toBeNull();
+  });
+
+  it('opens a locked door only with its own key', () => {
+    const play = inScene({ entities: [item('wrong'), item('right'), makeEntity('door', 'door', '02-test', 1, { properties: { open: false } })],
+      interactions: [{ kind: 'door', entity: 'door', key: 'right' }] });
+    play.do('take', 'wrong');
+    expect(play.do('open', 'door')).toBe('blocked');
+    expect(play.entity('door').properties.open).toBe(false);
+    play.do('take', 'right');
+    expect(play.do('open', 'door')).toBe('done');
+    expect(play.entity('door').properties.open).toBe(true);
+  });
+
+  it('cannot take what the other actor carries', () => {
+    const play = inScene({ entities: [item('lamp')], keeper: { x: 0.5 } });
+    expect(play.do('take', 'lamp', undefined, 'keeper')).toBe('done');
+    expect(play.do('take', 'lamp')).toBe('blocked');
+    expect(play.entity('lamp').parent).toBe('keeper');
+  });
+
+  it('cannot release what it does not hold', () => {
+    const play = inScene({ entities: [item('lamp')] });
+    expect(play.do('release', 'lamp')).toBe('clarification');
+    expect(play.do('place', 'lamp')).not.toBe('done');
+  });
+
+  it('closes a door and lets go of it', () => {
+    const play = inScene({ entities: [makeEntity('door', 'door', '02-test', 1, { properties: { open: false } })],
+      interactions: [{ kind: 'door', entity: 'door', spring: true }] });
+    play.do('open', 'door');
+    expect(play.hero().holding).toBe('door');
+    expect(play.do('close', 'door')).toBe('done');
+    expect(play.entity('door').properties.open).toBe(false);
+    expect(play.hero().holding).toBeNull();
+  });
+
+  it.each([[4.4, 'done'], [3.6, 'blocked']])('lays a long object only where both ends rest on a floor (left floor ends at %s)', (leftEnd, outcome) => {
+    const play = inScene({
+      entities: [item('bench', 3), makeEntity('gap', 'gap', '02-test', 5.8)], hero: { x: 3.4 }, keeper: { x: 2 },
+      surfaces: [{ from: 0, to: Number(leftEnd), y: 0 }, { from: 7.2, to: 10, y: 0 }],
+      bodies: [{ entity: 'bench', width: 3.3, height: 0.2, kind: 'solid', support: true, active: { kind: 'parent', entity: 'bench', parent: 'gap' } }],
+      interactions: [{ kind: 'movable', entity: 'bench', joint: true, placements: { gap: { x: 5.8, y: 0.2 } } }],
+    });
+    expect([play.do('hold', 'bench'), play.do('hold', 'bench', undefined, 'keeper')]).toEqual(['done', 'done']);
+    expect(play.do('place', 'bench', 'gap')).toBe(outcome);
+    expect(play.entity('bench').parent).toBe(outcome === 'done' ? 'gap' : null);
+  });
+
+  it('cannot climb a held bench after walking out of jumping range', () => {
+    const play = inScene({ entities: [item('bench', 1), makeEntity('mark', 'mark', '02-test', 6)],
+      bodies: [{ entity: 'bench', width: 1.2, height: 0.2, kind: 'solid', support: true, active: { kind: 'property', entity: 'bench', property: 'set', value: true } }],
+      interactions: [{ kind: 'movable', entity: 'bench', joint: true }] });
+    play.do('hold', 'bench');
+    expect(play.do('move', 'mark')).toBe('done');
+    expect(play.hero().holding).toBe('bench');
+    expect(play.do('climb', 'bench')).toBe('blocked');
+  });
+
+  it('dismounts a transport where it stands', () => {
+    const play = inScene({ entities: [makeEntity('boat', 'boat', '02-test', 0.5)],
+      bodies: [{ entity: 'boat', width: 1.2, height: 0.2, kind: 'solid', support: true }],
+      interactions: [{ kind: 'transport', entity: 'boat', from: { x: 0.5, y: 0 }, to: { x: 4, y: 0 }, period: 8 }] });
+    expect(play.do('board', 'boat')).toBe('done');
+    expect(play.hero().riding).toBe('boat');
+    expect(play.do('dismount', 'boat')).toBe('done');
+    expect(play.hero().riding).toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import { evaluateCondition } from "./conditions";
 import { createCursor, stepProgram, type ActionExecutor, type ProgramCursor, type ProgramStep } from "./program";
 import type { InstructionProgram, WorldState } from "./types";
 
-export interface ActiveProcedure { instructionId: string; cursor: ProgramCursor }
+interface ActiveProcedure { instructionId: string; cursor: ProgramCursor }
 export interface ExecutionState {
   active: ActiveProcedure | null;
   suspended: ActiveProcedure[];
@@ -12,7 +12,7 @@ export interface ExecutionState {
   epoch: number;
   matches: Record<string, boolean>;
 }
-export interface ScheduledStep {
+interface ScheduledStep {
   instructionId: string | null;
   execution: ExecutionState;
   step: ProgramStep | null;

@@ -40,71 +40,60 @@ function waiting(world: WorldState, cursor: ProgramCursor, condition: Predicate,
   return value === true ? result(world, cursor, "done") : result(world, cursor, "waiting", [], value === "unknown" ? "아직 확인하지 못한 조건을 기다리고 있어요." : "조건이 달라지기를 기다리고 있어요.");
 }
 
-interface AtomicPreview {
-  verb: PhysicalAction["verb"] | null;
-  priority: number;
+/** Order in which simultaneous actions touch the world: grips first, letting go last. */
+const HOLD_FIRST = 0;
+const ORDINARY = 1;
+const RELEASE_LAST = 2;
+/** Keeps an unresolved branch ahead of mutations, so its execution sees the same boundary state. */
+const UNRESOLVED_BRANCH = -1;
+
+function verbPriority(verb: PhysicalAction["verb"]): number {
+  if (verb === "hold") return HOLD_FIRST;
+  return verb === "release" ? RELEASE_LAST : ORDINARY;
 }
 
-const UNRESOLVED_BRANCH_PRIORITY = -1;
-
-function verbPriority(verb: PhysicalAction["verb"] | null): number {
-  if (verb === "hold") return 0;
-  if (verb === "release") return 2;
-  return 1;
+function childCursor(cursor: ProgramCursor, index: number): ProgramCursor {
+  return cursor.children[index] ?? createCursor([...cursor.path, index]);
 }
 
 /**
  * Read-only lookahead for one logical boundary. It never prepares a cursor for
  * an unexecuted branch; actual control flow persists its own branch selection.
  */
-function nextAtomic(world: WorldState, node: ProgramNode, cursor: ProgramCursor): AtomicPreview {
-  if (cursor.status === "done" || cursor.status === "blocked") return { verb: null, priority: verbPriority(null) };
+function nextPriority(world: WorldState, node: ProgramNode, cursor: ProgramCursor): number {
+  if (cursor.status === "done" || cursor.status === "blocked") return ORDINARY;
   switch (node.kind) {
-    case "action":
-      return { verb: node.verb, priority: verbPriority(node.verb) };
-    case "wait":
-      return { verb: null, priority: verbPriority(null) };
+    case "action": return verbPriority(node.verb);
+    case "wait": return ORDINARY;
     case "until": {
-      if (evaluateCondition(world, node.condition) === true) {
-        const verb = cursor.index > 0 && node.body.verb === "hold" ? "release" : null;
-        return { verb, priority: verbPriority(verb) };
-      }
-      const verb = cursor.index > 0 && node.body.verb === "hold" ? null : node.body.verb;
-      return { verb, priority: verbPriority(verb) };
+      const holding = cursor.index > 0 && node.body.verb === "hold";
+      if (evaluateCondition(world, node.condition) === true) return holding ? RELEASE_LAST : ORDINARY;
+      return holding ? ORDINARY : verbPriority(node.body.verb);
     }
     case "if": {
       let branch = cursor.branch;
       if (branch === null) {
         const condition = evaluateCondition(world, node.condition);
-        // Keep an unresolved branch ahead of mutations, so its execution sees the same boundary state.
-        if (condition === "unknown") return { verb: null, priority: UNRESOLVED_BRANCH_PRIORITY };
+        if (condition === "unknown") return UNRESOLVED_BRANCH;
         branch = condition ? "then" : "otherwise";
       }
       const child = branch === "then" ? node.then : node.otherwise;
-      if (!child) return { verb: null, priority: verbPriority(null) };
-      return nextAtomic(world, child, cursor.children[0] ?? createCursor([...cursor.path, 0]));
+      return child ? nextPriority(world, child, childCursor(cursor, 0)) : ORDINARY;
     }
-    case "sequence": {
-      if (cursor.index >= node.children.length) return { verb: null, priority: verbPriority(null) };
-      const index = cursor.index;
-      return nextAtomic(world, node.children[index], cursor.children[index] ?? createCursor([...cursor.path, index]));
-    }
+    case "sequence":
+      return cursor.index < node.children.length
+        ? nextPriority(world, node.children[cursor.index], childCursor(cursor, cursor.index))
+        : ORDINARY;
     case "parallel": {
-      let first: Pick<AtomicPreview, "verb" | "priority"> = { verb: null, priority: verbPriority(null) };
-      let found = false;
-      for (let index = 0; index < node.children.length; index++) {
-        const childCursor = cursor.children[index] ?? createCursor([...cursor.path, index]);
-        const preview = nextAtomic(world, node.children[index], childCursor);
-        if (childCursor.status === "done") continue;
-        if (!found || preview.priority < first.priority) {
-          first = { verb: preview.verb, priority: preview.priority };
-          found = true;
-        }
-      }
-      return first;
+      const priorities = node.children.flatMap((child, index) => {
+        const position = childCursor(cursor, index);
+        return position.status === "done" ? [] : [nextPriority(world, child, position)];
+      });
+      return priorities.length > 0 ? Math.min(...priorities) : ORDINARY;
     }
   }
 }
+
 /** One atomic action per sequential branch. Tick advancement belongs to the world scheduler. */
 export function stepProgram(world: WorldState, node: ProgramNode, cursor: ProgramCursor, execute: ActionExecutor, boundaryWorld: WorldState = world): ProgramStep {
   if (cursor.status === "done") return result(world, cursor, "done");
@@ -146,12 +135,12 @@ export function stepProgram(world: WorldState, node: ProgramNode, cursor: Progra
       }
       const child = branch === "then" ? node.then : node.otherwise;
       if (!child) return result(world, { ...cursor, branch }, "done");
-      const next = stepProgram(world, child, cursor.children[0] ?? createCursor([...cursor.path, 0]), execute, boundaryWorld);
+      const next = stepProgram(world, child, childCursor(cursor, 0), execute, boundaryWorld);
       return result(next.world, { ...cursor, branch, children: [next.cursor] }, next.outcome, next.actions, next.reason);
     }
     case "sequence": {
       if (cursor.index >= node.children.length) return result(world, cursor, "done");
-      const next = stepProgram(world, node.children[cursor.index], cursor.children[cursor.index] ?? createCursor([...cursor.path, cursor.index]), execute, boundaryWorld);
+      const next = stepProgram(world, node.children[cursor.index], childCursor(cursor, cursor.index), execute, boundaryWorld);
       const children = [...cursor.children];
       children[cursor.index] = next.cursor;
       const index = cursor.index + (next.outcome === "done" ? 1 : 0);
@@ -167,16 +156,15 @@ export function stepProgram(world: WorldState, node: ProgramNode, cursor: Progra
       }
       let currentWorld = world;
       // Materialize only pristine direct-child cursors so reordered execution never creates sparse arrays.
-      const children = node.children.map((_, index) => cursor.children[index] ?? createCursor([...cursor.path, index]));
+      const children = node.children.map((_, index) => childCursor(cursor, index));
       const actions: PhysicalAction[] = [];
       let progressed = false;
-      const order = node.children.map((child, index) => {
-        const preview = nextAtomic(boundaryWorld, child, children[index] ?? createCursor([...cursor.path, index]));
-        return { index, priority: preview.priority };
-      }).sort((left, right) => left.priority - right.priority || left.index - right.index);
+      const order = node.children.map((child, index) => ({
+        index, priority: nextPriority(boundaryWorld, child, children[index]),
+      })).sort((left, right) => left.priority - right.priority || left.index - right.index);
       for (const { index } of order) {
-        if (children[index]?.status === "done") continue;
-        const next = stepProgram(currentWorld, node.children[index], children[index] ?? createCursor([...cursor.path, index]), execute, boundaryWorld);
+        if (children[index].status === "done") continue;
+        const next = stepProgram(currentWorld, node.children[index], children[index], execute, boundaryWorld);
         currentWorld = next.world;
         children[index] = next.cursor;
         actions.push(...next.actions);

@@ -1,11 +1,12 @@
 import { chromium, expect } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createCampaignState } from '../src/campaign/progress';
-import { QUIET_RAIN_STAGE } from '../tests/fixtures/quiet-worlds/early';
+import { SIMPLE_SEGMENT } from '../tests/fixtures/simple-stage';
+import { storedCampaign } from './lib/campaign-page';
 const state = createCampaignState('historical-browser');
 state.stages[0] = { stageId: 1, bestScore: null, status: 'completed', activeRun: null, completion: { run: { stageId: 1, runId: 'old-one' }, completedAt: 1234, source: 'legacy' } };
 // Frozen v2 shape: building it with createStageRun would silently make a v3 fixture.
-const world = QUIET_RAIN_STAGE.segments[0].enter(null);
+const world = SIMPLE_SEGMENT.enter(null);
 const oldRun = { version: 2, contentRevision: 'quiet-v1', id: 'old-two', stageId: 2,
   revision: 0, phase: 'bookmark', world, checkpoint: structuredClone(world),
   notebook: { instructions: [], canWrite: true, erasers: 2, bells: 0, departed: false,
@@ -44,11 +45,7 @@ try {
   await expect(page.locator('.roadmap-bookmark button')).toContainText('이야기 이어가기');
   await page.locator('.roadmap-bookmark button').click();
   await expect(page.locator('.play-stage-progress-heading')).toContainText('2-1');
-  const root = await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open('one-line-per-death:campaign', 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
-    const record = await new Promise<any>((resolve, reject) => { const request = db.transaction('campaign').objectStore('campaign').get('root'); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
-    db.close(); return record;
-  });
+  const root = await storedCampaign(page);
   expect(root.version).toBe(5);
   expect(root).not.toHaveProperty("archives");
   expect(root.recoveries[0].payload).toEqual(payload);

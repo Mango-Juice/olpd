@@ -1,0 +1,126 @@
+.first-guide {
+  display: flex;
+  gap: 18px;
+  list-style: none;
+  padding: 0;
+  margin: 24px 0;
+}
+.first-guide li {
+  display: flex;
+  gap: 10px;
+  flex: 1;
+  align-items: flex-start;
+  font-size: 14px;
+  color: #d9dccf;
+}
+.first-guide b {
+  font-family: "Gowun Batang", serif;
+  color: #b9caaa;
+  font-weight: 400;
+}
+.first-guide small {
+  display: block;
+  font-size: 12px;
+  color: #8e98ad;
+  line-height: 1.8;
+  margin-top: 6px;
+}
+.scene-caption {
+  position: absolute;
+  top: 77px;
+  left: 24px;
+  max-width: min(560px, calc(100% - 48px));
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f7f1def5, #e9eddaf5);
+  box-shadow: 0 6px 24px #090a1b44;
+  color: #39483d;
+  border: 1px solid #fff9;
+  z-index: 3;
+  pointer-events: none;
+}
+.scene-caption:after {
+  content: "";
+  position: absolute;
+  left: 26px;
+  bottom: -9px;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 10px solid #e9eddaf5;
+}
+.has-side-path .scene-caption {
+  max-width: 38%;
+}
+.has-side-path .caption-kicker {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.has-side-path .scene-caption strong,
+.has-side-path .caption-action {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.scene-caption strong {
+  display: block;
+  font-family: "Gowun Batang", serif;
+  font-size: 18px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.caption-kicker {
+  display: block;
+  color: #667159;
+  font-size: 11px;
+  margin-bottom: 5px;
+  letter-spacing: 0.4px;
+}
+.caption-action {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: #667159;
+  line-height: 1.6;
+}
+.scene-caption.accident {
+  background: linear-gradient(130deg, #fbebd9, #f1dfce);
+  color: #614335;
+}
+.scene-caption.returning {
+  background: #e7eee7;
+  color: #3c584b;
+}
+.playback-tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 12px 4px;
+  color: #8e99ac;
+  font-size: 11px;
+}
+.playback-tools label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #b9c6b4;
+  font-size: 12px;
+}
+.playback-tools input {
+  accent-color: #b7cda7;
+  width: 16px;
+  height: 16px;
+}
+.playback-tools .subtle {
+  margin-left: auto;
+  font-size: 12px;
+  border-bottom: 1px solid #737e9455;
+  border-radius: 0;
+}
+.playback-tools .secondary {
+  padding: 5px 12px;
+  min-height: 32px;
+  font-size: 12px;
+}

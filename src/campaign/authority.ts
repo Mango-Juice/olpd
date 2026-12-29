@@ -1,7 +1,8 @@
-import { loadSave } from "../game/storage";
+/** Reads, writes and scores the runs kept in the campaign document, whichever chapter they belong to. */
+import { parseSave } from "../game/storage";
 import { score as legacyScore } from "../game/core";
 import type { SaveData } from "../game/types";
-import { allStageSegments, type CampaignStageDefinition } from "./level";
+import { segmentsByNaming, type CampaignStageDefinition } from "./level";
 import type { RunCompletionAuthority } from "./progress";
 import type { StageRun } from "./run";
 import { parseStageRun } from "./run-validation";
@@ -19,17 +20,14 @@ export function campaignAuthority(
       if (!value || typeof value !== "object") return null;
       const raw = value as Record<string, unknown>;
       if (raw.kind === "legacy") {
-        const parsed = loadSave({ getItem: () => JSON.stringify(raw.save), setItem: () => undefined });
-        if (!parsed.ok || !parsed.value) return null;
-        return { kind: "legacy", save: parsed.value };
+        const parsed = parseSave(JSON.stringify(raw.save));
+        return parsed.ok ? { kind: "legacy", save: parsed.value } : null;
       }
       if (raw.kind !== "world") return null;
       const run = parseStageRun(raw.run);
       if (!run) return null;
       const stage = resolveStage(run.stageId);
       if (!stage || stage.contentRevision !== run.contentRevision) return null;
-      const allSegments = allStageSegments(stage);
-      if (new Set(allSegments.map((segment) => segment.id)).size !== allSegments.length) return null;
       const ids = stage.segments.map((segment) => segment.id);
       const currentIndex = ids.indexOf(run.world.segmentId);
       if (currentIndex < 0 || run.checkpoint.segmentId !== ids[0]) return null;
@@ -38,7 +36,7 @@ export function campaignAuthority(
         run.clearedSegments.some((id, index) => id !== expectedCompleted[index])) return null;
 
       // Labels may change without invalidating a physical save.
-      const labels = new Map([...allSegments, stage.practice].flatMap((segment) =>
+      const labels = new Map(segmentsByNaming(stage).flatMap((segment) =>
         Object.values(segment.enter(null).entities).map((entity) => [entity.id, entity] as const)));
       for (const world of [run.world, run.checkpoint]) {
         for (const entity of Object.values(world.entities)) {

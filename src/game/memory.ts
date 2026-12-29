@@ -2,14 +2,18 @@
 export const MEMORY_INITIAL_ERASERS = 2;
 export const MEMORY_DELETE_PENALTY = 3;
 
-export interface MemoryPolicyState<Item> {
+/** As the player sees the notebook: up means checked earlier. */
+export type MemoryDirection = "up" | "down";
+export type MemoryPlacement = "before" | "after";
+
+interface MemoryPolicyState<Item> {
   instructions: Item[];
   canWrite: boolean;
   erasers: number;
   penaltyDeaths: number;
 }
 
-export interface MemoryDeleteResult<Item, State extends MemoryPolicyState<Item>> {
+interface MemoryDeleteResult<Item, State extends MemoryPolicyState<Item>> {
   state: State;
   deleted: Item | null;
   eraserCost: 0 | 1;
@@ -69,7 +73,7 @@ export function deleteMemory<Item, State extends MemoryPolicyState<Item>>(
 export function moveMemory<Item, State extends MemoryPolicyState<Item>>(
   state: State,
   id: string,
-  direction: "up" | "down",
+  direction: MemoryDirection,
   identify: (item: Item) => string,
 ): State {
   const index = state.instructions.findIndex((item) => identify(item) === id);
@@ -86,7 +90,7 @@ export function placeMemory<Item, State extends MemoryPolicyState<Item>>(
   state: State,
   id: string,
   targetId: string,
-  position: "before" | "after",
+  position: MemoryPlacement,
   identify: (item: Item) => string,
 ): State {
   if (id === targetId) return state;

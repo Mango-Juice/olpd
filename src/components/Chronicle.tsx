@@ -2,40 +2,35 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { setMusicPlayback } from "../game/music";
 import type { Settings } from "../game/types";
 
-export interface ChronicleReplay<T> {
+interface ChronicleAction<T> {
   id: string;
+  kind: "action";
+  life: number;
   title: string;
   quote: string;
   description: string;
-  payload: T;
+  outcome: string;
+  repeated: boolean;
+  /** What the replay needs to show this moment again. */
+  replay: T;
 }
 
-export type ChronicleEntry<T> =
-  | {
-      id: string;
-      kind: "action";
-      life: number;
-      title: string;
-      quote: string;
-      description: string;
-      outcome: string;
-      repeated: boolean;
-      replay: ChronicleReplay<T>;
-    }
-  | {
-      id: string;
-      kind: "change";
-      life: number;
-      change: "write" | "delete" | "reorder" | "revive" | "abandon";
-      text: string;
-    };
+interface ChronicleChange {
+  id: string;
+  kind: "change";
+  life: number;
+  change: "write" | "delete" | "reorder" | "revive" | "abandon";
+  text: string;
+}
 
-export interface ChronicleRow<T> {
+export type ChronicleEntry<T> = ChronicleAction<T> | ChronicleChange;
+
+interface ChronicleRow<T> {
   entries: ChronicleEntry<T>[];
   repeated: boolean;
 }
 
-export interface ChronicleLife<T> {
+interface ChronicleLife<T> {
   number: number;
   rows: ChronicleRow<T>[];
   escaped: boolean;
@@ -44,17 +39,16 @@ export interface ChronicleLife<T> {
 export interface ChronicleViewModel<T> {
   title: string;
   summary: string;
-  notice?: string;
   initialNotes?: { label: string; items: readonly { id: string; text: string }[] };
   finalNotes: { label: string; items: readonly { id: string; text: string }[] };
   lives: ChronicleLife<T>[];
 }
 
-export interface ChronicleReplayRenderProps<T> {
-  replay: ChronicleReplay<T>;
+interface ChronicleReplayProps<T> {
+  replay: T;
+  /** Changes on every replay, so the same moment starts over. */
   nonce: number;
   paused: boolean;
-  reducedMotion: boolean;
   onPlaybackEnd: () => void;
 }
 
@@ -87,9 +81,9 @@ export function Chronicle<T>({
   model: ChronicleViewModel<T>;
   settings: Settings;
   musicStageId: string;
-  renderReplay: (props: ChronicleReplayRenderProps<T>) => ReactNode;
+  renderReplay: (props: ChronicleReplayProps<T>) => ReactNode;
 }) {
-  const [selected, setSelected] = useState<{ replay: ChronicleReplay<T>; nonce: number } | null>(null);
+  const [selected, setSelected] = useState<{ entry: ChronicleAction<T>; nonce: number } | null>(null);
   const [playing, setPlaying] = useState(false);
   const [finished, setFinished] = useState(false);
   const player = useRef<HTMLElement>(null);
@@ -108,13 +102,13 @@ export function Chronicle<T>({
     return () => setMusicPlayback({ stageId: musicStageId, playing: false });
   }, [musicStageId, selected, playing]);
 
-  const selectReplay = (replay: ChronicleReplay<T>) => {
+  const play = (entry: ChronicleAction<T>) => {
     setFinished(false);
     setPlaying(true);
-    setSelected((previous) => ({ replay, nonce: (previous?.nonce ?? 0) + 1 }));
+    setSelected((previous) => ({ entry, nonce: (previous?.nonce ?? 0) + 1 }));
   };
 
-  const actionRow = (entry: Extract<ChronicleEntry<T>, { kind: "action" }>) => (
+  const actionRow = (entry: ChronicleAction<T>) => (
     <li key={entry.id} className={`chronicle-action ${entry.outcome}`}>
       <div>
         <small>{entry.title}</small>
@@ -124,7 +118,7 @@ export function Chronicle<T>({
       <button
         type="button"
         className="secondary"
-        onClick={() => selectReplay(entry.replay)}
+        onClick={() => play(entry)}
         aria-label={`${entry.title} 장면 다시 보기`}
       >
         ▷ 다시 보기
@@ -145,7 +139,6 @@ export function Chronicle<T>({
     <>
       <h3>{model.title}</h3>
       <p className="chronicle-summary">{model.summary}</p>
-      {model.notice ? <p className="chronicle-legacy">{model.notice}</p> : null}
       {model.initialNotes?.items.length ? (
         <details className="chronicle-notes">
           <summary>
@@ -166,13 +159,13 @@ export function Chronicle<T>({
           aria-label="선택한 장면 다시 보기"
         >
           <div className="chronicle-replay-head">
-            <strong>{selected.replay.title}</strong>
+            <strong>{selected.entry.title}</strong>
             <button
               type="button"
               className="secondary"
               onClick={() =>
                 finished
-                  ? selectReplay(selected.replay)
+                  ? play(selected.entry)
                   : setPlaying((value) => !value)
               }
             >
@@ -180,17 +173,16 @@ export function Chronicle<T>({
             </button>
           </div>
           {renderReplay({
-            replay: selected.replay,
+            replay: selected.entry.replay,
             nonce: selected.nonce,
             paused: !playing,
-            reducedMotion: settings.reducedMotion,
             onPlaybackEnd: () => {
               setPlaying(false);
               setFinished(true);
             },
           })}
-          <p>“{selected.replay.quote}”</p>
-          <span>{selected.replay.description}</span>
+          <p>“{selected.entry.quote}”</p>
+          <span>{selected.entry.description}</span>
         </section>
       ) : null}
       {model.lives.map((life) => (
@@ -228,5 +220,3 @@ export function Chronicle<T>({
     </>
   );
 }
-
-export default Chronicle;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeEntity, makeWorld } from "../src/campaign/level";
-import { executePhysicalAction } from "../src/campaign/physics";
+import { executeSimple } from "./fixtures/simple-stage";
 import { preflightProgram } from "../src/campaign/preflight";
 import { advanceStage, createStageRun, departStage, type StageDynamics, type StageRun } from "../src/campaign/run";
 import type { Notebook } from "../src/campaign/notebook";
@@ -15,11 +15,10 @@ function notebook(run: StageRun, instructions: InstructionProgram[]): Notebook {
 }
 
 const dynamics: StageDynamics = {
-  execute: executePhysicalAction,
+  execute: executeSimple,
   advance: (world) => ({ world, events: [], canChange: false }),
   segmentComplete: () => false,
   nextSegment: () => null,
-  sealAfter: () => null,
 };
 
 function runWith(world: WorldState): StageRun {

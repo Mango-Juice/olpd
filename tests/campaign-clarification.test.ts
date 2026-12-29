@@ -12,7 +12,7 @@ import {
 } from "../src/campaign/run";
 import { parseStageRun } from "../src/campaign/run-validation";
 import { stageDynamics } from "../src/campaign/level";
-import { RAIN_STAGE } from "./fixtures/campaign-worlds/rain";
+import { SIMPLE_STAGE } from "./fixtures/simple-stage";
 import type { InstructionProgram } from "../src/campaign/types";
 
 const instruction = (id: string, verb: "take" | "observe" = "take"): InstructionProgram => ({
@@ -22,20 +22,20 @@ const instruction = (id: string, verb: "take" | "observe" = "take"): Instruction
   model: "fixture",
   scope: { stageId: 2, region: "02-1" },
   guard: false,
-  body: { kind: "action", actor: "hero", verb, target: "rain-start" },
+  body: { kind: "action", actor: "hero", verb, target: "start" },
 });
 
 it("keeps impossible input blocked until the player accepts a death and retries from the entrance", () => {
-  const entrance = RAIN_STAGE.segments[0].enter(null);
+  const entrance = SIMPLE_STAGE.segments[0].enter(null);
   let run = writeStageProgram(createStageRun("clarification", entrance), instruction("bad"));
-  run = advanceStage(departStage(run), stageDynamics(RAIN_STAGE));
+  run = advanceStage(departStage(run), stageDynamics(SIMPLE_STAGE));
 
   expect(run).toMatchObject({ phase: "blocked", world: { attempt: 1 }, notebook: {
     deaths: 0, canWrite: false, canDelete: false, erasers: 2, penaltyDeaths: 0,
   } });
   expect(run.events.at(-1)?.outcome).toBe("clarification");
   expect(run.presentation?.outcome).toBe("blocked");
-  expect(advanceStage(run, stageDynamics(RAIN_STAGE))).toBe(run);
+  expect(advanceStage(run, stageDynamics(SIMPLE_STAGE))).toBe(run);
 
   const blockedWorld = structuredClone(run.world);
   run = abandonStage(run);
@@ -59,10 +59,10 @@ it("keeps impossible input blocked until the player accepts a death and retries 
 });
 
 it("retains a fatal world until retry, grants one append, and never refunds an old edit", () => {
-  const entrance = RAIN_STAGE.segments[0].enter(null);
+  const entrance = SIMPLE_STAGE.segments[0].enter(null);
   let run = writeStageProgram(createStageRun("fatal", entrance), instruction("fatal", "observe"));
   const fatalDynamics: StageDynamics = {
-    ...stageDynamics(RAIN_STAGE),
+    ...stageDynamics(SIMPLE_STAGE),
     execute: (world) => {
       const failed = structuredClone(world);
       failed.actors.hero.location = { region: world.segmentId, x: 1, y: 0 };

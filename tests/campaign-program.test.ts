@@ -38,6 +38,14 @@ describe("persistent procedure cursor", () => {
     expect(third.outcome).toBe("done");
     expect(third.actions[0].verb).toBe("release");
   });
+  it("repeats an ordinary until action and stops when its endpoint is observed", () => {
+    const node: ProgramNode = { kind: "until", body: action("hero", "turn"), condition: { kind: "property", entity: "handle", property: "open", value: true, comparison: "eq", source: "remembered" } };
+    const first = stepProgram(world(), node, createCursor(), execute);
+    const second = stepProgram(first.world, node, first.cursor, execute);
+    expect([first.outcome, second.outcome, second.cursor.index]).toEqual(["progress", "progress", 2]);
+    second.world.facts.push({ entity: "handle", property: "open", value: true, attempt: 1, tick: 2 });
+    expect(stepProgram(second.world, node, second.cursor, execute)).toMatchObject({ outcome: "done", actions: [] });
+  });
   it("advances independent roles together and rejects a duplicated actor before mutation", () => {
     const valid: ProgramNode = { kind: "parallel", children: [action("keeper", "hold"), action("hero", "move")] };
     expect(stepProgram(world(), valid, createCursor(), execute).actions).toHaveLength(2);
@@ -114,7 +122,7 @@ it("restores an atomic move in transit and advances its sequence only on arrival
       return { world: next, outcome: "done", reason: "살펴봄" };
     },
     advance: (current) => ({ world: { ...current, tick: current.tick + 1 }, events: [], canChange: false }),
-    segmentComplete: () => false, nextSegment: () => null, sealAfter: () => null,
+    segmentComplete: () => false, nextSegment: () => null,
   };
   let run = writeStageProgram(createStageRun("walking-save", cooperationWorld()), program);
   run = advanceStage(departStage(run), dynamics);
@@ -324,7 +332,6 @@ it("keeps an unexecuted sequence cursor pristine when an earlier parallel branch
     advance: (current) => ({ world: current, events: [], canChange: false }),
     segmentComplete: () => false,
     nextSegment: () => null,
-    sealAfter: () => null,
   };
   const stepped = stepProgram(state, body, createCursor(), dynamics.execute);
   expect(stepped.outcome).toBe("blocked");

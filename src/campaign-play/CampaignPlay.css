@@ -1,0 +1,6 @@
+.campaign-play .campaign-goal { margin: 0; padding: 12px 18px; border-top: 1px solid #ffffff17; color: #e4e5d7; font-family: "Gowun Batang", serif; font-size: 14px; line-height: 1.6; }
+.campaign-status { margin: 14px 3px; color: #b7c2aa; font-size: 13px; line-height: 1.7; }
+.campaign-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.campaign-story { margin-top: 24px; color: #c2bdab; font-family: "Gowun Batang", serif; line-height: 1.9; }
+.campaign-status:empty { display: none; }
+.campaign-play .campaign-scene-canvas { border-radius: 0; box-shadow: none; }
