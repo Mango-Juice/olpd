@@ -7,6 +7,7 @@ import type {
   CampaignDocumentStore,
   CampaignRepositoryResult,
 } from "../src/campaign/repository-contract";
+import { assertOk } from "./fixtures/assert-ok";
 
 class MemoryDocumentStore implements CampaignDocumentStore {
   current: unknown | null = null;
@@ -64,8 +65,7 @@ describe("spatial-v1 content migration", () => {
     });
 
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.activeRuns).toEqual([]);
     expect(migrated.value.state.stages[1].activeRun).toBeNull();
     expect(migrated.value.recoveries).toContainEqual(expect.objectContaining({
@@ -102,8 +102,7 @@ describe("spatial-v1 content migration", () => {
     });
 
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.state.stages[1]).toMatchObject({
       status: "completed",
       completion: { completedAt: 88, source: "content-recovery" },

@@ -22,6 +22,7 @@ import {
   type StorageLike,
 } from "../src/game/storage";
 import type { Interpretation, SaveData } from "../src/game/types";
+import { assertOk } from "./fixtures/assert-ok";
 
 interface TestRun {
   id: string;
@@ -151,8 +152,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const result = await repository.loadOrCreate("tab-a");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertOk(result);
     expect(result.value.state.stages[0].status).toBe("unlocked");
     expect(result.value.state.stages.slice(1).every((stage) => stage.status === "locked")).toBe(true);
     expect(result.value.activeRuns).toEqual([]);
@@ -168,8 +168,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    expect(initial.ok).toBe(true);
-    if (!initial.ok) return;
+    assertOk(initial);
 
     const activeRun: TestRun = {
       id: "run-1",
@@ -181,8 +180,7 @@ describe("campaign repository transactions", () => {
       writer: "tab-a",
       expected: stamp(initial.value.state),
     });
-    expect(active.ok).toBe(true);
-    if (!active.ok) return;
+    assertOk(active);
 
     const completed = await repository.completeActiveRun(
       { ...activeRun, phase: "cleared", steps: 4 },
@@ -192,8 +190,7 @@ describe("campaign repository transactions", () => {
         completedAt: 50,
       },
     );
-    expect(completed.ok).toBe(true);
-    if (!completed.ok) return;
+    assertOk(completed);
     expect(completed.value.state.stages[0].status).toBe("completed");
     expect(completed.value.state.stages[0].activeRun).toBeNull();
     expect(completed.value.state.stages[1].status).toBe("unlocked");
@@ -212,7 +209,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    if (!initial.ok) return;
+    assertOk(initial);
     const firstRun: TestRun = {
       id: "first",
       stageId: 1,
@@ -223,7 +220,7 @@ describe("campaign repository transactions", () => {
       writer: "tab-a",
       expected: stamp(initial.value.state),
     });
-    if (!firstActive.ok) return;
+    assertOk(firstActive);
     const first = await repository.completeActiveRun(
       { ...firstRun, phase: "cleared" },
       {
@@ -232,7 +229,7 @@ describe("campaign repository transactions", () => {
         completedAt: 1,
       },
     );
-    if (!first.ok) return;
+    assertOk(first);
 
     const replayRun: TestRun = {
       id: "replay",
@@ -244,8 +241,7 @@ describe("campaign repository transactions", () => {
       writer: "tab-b",
       expected: stamp(first.value.state),
     });
-    expect(replayActive.ok).toBe(true);
-    if (!replayActive.ok) return;
+    assertOk(replayActive);
     const replayed = await repository.completeActiveRun(
       { ...replayRun, phase: "cleared" },
       {
@@ -254,8 +250,7 @@ describe("campaign repository transactions", () => {
         completedAt: 2,
       },
     );
-    expect(replayed.ok).toBe(true);
-    if (!replayed.ok) return;
+    assertOk(replayed);
     expect(replayed.value.state.stages[0].completion?.run.runId).toBe("replay");
     expect(replayed.value.state.stages[0].bestScore).toBe(1);
     expect(replayed.value.state.stages[1].status).toBe("unlocked");
@@ -270,13 +265,12 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    if (!initial.ok) return;
+    assertOk(initial);
     const first = await repository.saveActiveRun(
       { id: "latest", stageId: 1, phase: "active", steps: 1 },
       { writer: "tab-b", expected: stamp(initial.value.state) },
     );
-    expect(first.ok).toBe(true);
-    if (!first.ok) return;
+    assertOk(first);
     const bytes = structuredClone(documentStore.current);
 
     const stale = await repository.saveActiveRun(
@@ -296,14 +290,12 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    expect(initial.ok).toBe(true);
-    if (!initial.ok) return;
+    assertOk(initial);
     const updated = await repository.updateSettings(
       { muted: true, reducedMotion: true },
       { writer: "tab-b", expected: stamp(initial.value.state) },
     );
-    expect(updated.ok).toBe(true);
-    if (!updated.ok) return;
+    assertOk(updated);
     expect(updated.value.state.settings).toEqual({
       muted: true,
       reducedMotion: true,
@@ -330,8 +322,7 @@ describe("campaign repository transactions", () => {
       writer: "tab-b",
       expected: stamp(updated.value.state),
     });
-    expect(active.ok).toBe(true);
-    if (!active.ok) return;
+    assertOk(active);
     const completed = await repository.completeActiveRun(
       { ...activeRun, phase: "cleared" },
       {
@@ -340,8 +331,7 @@ describe("campaign repository transactions", () => {
         completedAt: 5,
       },
     );
-    expect(completed.ok).toBe(true);
-    if (!completed.ok) return;
+    assertOk(completed);
     expect(completed.value.state.stages[1].status).toBe("unlocked");
     expect(completed.value.state.settings).toEqual({
       muted: true,
@@ -358,8 +348,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    expect(initial.ok).toBe(true);
-    if (!initial.ok) return;
+    assertOk(initial);
     const saved = await repository.saveActiveRun(
       { id: "run-with-settings", stageId: 1, phase: "active", steps: 1 },
       {
@@ -368,8 +357,7 @@ describe("campaign repository transactions", () => {
         settings: { muted: true, reducedMotion: false },
       },
     );
-    expect(saved.ok).toBe(true);
-    if (!saved.ok) return;
+    assertOk(saved);
     expect(saved.value.state.revision).toBe(initial.value.state.revision + 1);
     expect(saved.value.state.settings).toEqual({
       muted: true,
@@ -387,8 +375,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    expect(initial.ok).toBe(true);
-    if (!initial.ok) return;
+    assertOk(initial);
     const before = structuredClone(documentStore.current);
     const result = await repository.saveActiveRun(
       { id: "invalid-settings-run", stageId: 1, phase: "active", steps: 1 },
@@ -412,7 +399,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    if (!initial.ok) return;
+    assertOk(initial);
     const activeRun: TestRun = {
       id: "run-1",
       stageId: 1,
@@ -423,7 +410,7 @@ describe("campaign repository transactions", () => {
       writer: "tab-a",
       expected: stamp(initial.value.state),
     });
-    if (!active.ok) return;
+    assertOk(active);
     const before = structuredClone(documentStore.current);
     documentStore.failNextWrite = true;
     const failed = await repository.completeActiveRun(
@@ -479,13 +466,12 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const initial = await repository.loadOrCreate("tab-a");
-    if (!initial.ok) return;
+    assertOk(initial);
     const active = await repository.saveActiveRun(
       { id: "run-1", stageId: 1, phase: "active", steps: 1 },
       { writer: "tab-a", expected: stamp(initial.value.state) },
     );
-    expect(active.ok).toBe(true);
-    if (!active.ok) return;
+    assertOk(active);
 
     const throwingAuthority: RunCompletionAuthority<TestRun> = {
       ...authority,
@@ -516,8 +502,7 @@ describe("campaign repository transactions", () => {
       legacyArchiveReader: null,
     });
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.state.stages[0]).toMatchObject({
       status: "completed",
       completion: {
@@ -555,8 +540,7 @@ describe("campaign repository transactions", () => {
     });
 
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.state.stages[0]).toMatchObject({
       status: "completed",
       activeRun: null,
@@ -598,8 +582,7 @@ describe("campaign repository transactions", () => {
       },
     );
     const result = await repository.loadOrCreate("new-tab");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertOk(result);
     expect(result.value.state.stages[0]).toMatchObject({
       status: "unlocked",
       activeRun: null,
@@ -738,8 +721,7 @@ describe("campaign repository transactions", () => {
     documentStore.current = structuredClone(original);
     const repository = new CampaignRepository(authority, { documentStore, legacyStorage: null, legacyArchiveReader: null });
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.state.stages[0].bestScore).toBe(3);
     expect(migrated.value.state.stages[0].completion).toMatchObject({ run: { runId: "second" }, completedAt: 9 });
     expect(migrated.value.activeRuns[0]?.run).toEqual({ id: "replay", stageId: 1, phase: "active", steps: 8 });
@@ -775,8 +757,7 @@ describe("campaign repository transactions", () => {
       migrateLegacyRun: (save) => ({ kind: "legacy", save }), legacyArchiveReader: null,
     });
     const migrated = await repository.loadOrCreate("new-tab");
-    expect(migrated.ok).toBe(true);
-    if (!migrated.ok) return;
+    assertOk(migrated);
     expect(migrated.value.state.stages[0]).toMatchObject({ status: "unlocked", completion: null, bestScore: null });
     expect(migrated.value.activeRuns).toEqual([]);
   });
@@ -799,8 +780,7 @@ describe("retired Chapter 1 cleanup", () => {
     expect((await repository.loadOrCreate("new-tab")).ok).toBe(false);
     expect(store.current).toEqual(untouched);
     const cleaned = await repository.loadOrCreate("new-tab");
-    expect(cleaned.ok).toBe(true);
-    if (!cleaned.ok) return;
+    assertOk(cleaned);
     expect(cleaned.value.activeRuns).toEqual([]);
     expect(cleaned.value.recoveries).toEqual([]);
     expect(cleaned.value.state.stages[0].activeRun).toBeNull();
