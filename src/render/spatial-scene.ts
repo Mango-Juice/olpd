@@ -2,6 +2,7 @@ import type { StagePresentation } from "../campaign/run";
 import type { SceneComposition } from "../campaign/level";
 import type { SpatialMotion } from "../campaign/spatial/types";
 import type { WorldState } from "../campaign/types";
+import { STATE_CHANGE } from "./campaign-timing";
 import { PALETTE as C } from "./palette";
 import { activeSpatialCondition, projectSpatialPoint, spatialBodyRect, spatialSurfaceLine } from "./spatial-geometry";
 
@@ -168,8 +169,8 @@ export function drawSpatialDeviceSignal(
     if (!["steam", "heat", "crush", "wind", "water"].includes(body.kind)) continue;
     const beforeActive = spatialBodyRect(before, body);
     const afterActive = spatialBodyRect(after, body);
-    const comingOn = !beforeActive && afterActive && progress < .53;
-    const active = progress < .53 ? beforeActive : afterActive;
+    const comingOn = !beforeActive && afterActive && progress < STATE_CHANGE;
+    const active = progress < STATE_CHANGE ? beforeActive : afterActive;
     const rect = active ?? (comingOn ? afterActive : null);
     if (!rect) continue;
     ctx.save(); ctx.translate(dx, dy);

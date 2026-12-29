@@ -11,6 +11,7 @@ import {
 import { drawConnection, drawEntityShape, drawKeeper, drawWornLetter } from "./campaign-art";
 import { drawBackdrop } from "./campaign-backdrop";
 import { cachedLayout, type ActorLayout, type CampaignEntityLayout } from "./campaign-layout";
+import { pathTravel, plainTravel, STATE_CHANGE } from "./campaign-timing";
 import { PALETTE as C } from "./palette";
 import { drawBlockedMotif, drawHero } from "./hero";
 import { projectSpatialPoint, spatialBodyRect } from "./spatial-geometry";
@@ -52,10 +53,10 @@ interface MovingActor extends ActorLayout {
 function createFrame({ world, presentation = null, playbackProgress, time, reducedMotion }: CampaignSceneOptions): Frame {
   const progress = clamp(playbackProgress ?? 1);
   const settled = !presentation || presentation.outcome === "revive";
-  const step = settled ? 1 : clamp((progress - 0.18) / 0.58);
+  const step = settled ? 1 : plainTravel(progress);
   const after = presentation?.after ?? world;
   const before = presentation?.before ?? world;
-  return { world: after, previous: before, stateWorld: progress < 0.53 ? before : after,
+  return { world: after, previous: before, stateWorld: progress < STATE_CHANGE ? before : after,
     presentation, progress, travel: step * step * (3 - 2 * step), time: reducedMotion ? 0 : time };
 }
 
@@ -66,7 +67,7 @@ function moveActors(frame: Frame, from: ActorLayout[], to: ActorLayout[]): Movin
   return to.map((target) => {
     const start = from.find((item) => item.id === target.id) ?? target;
     const trace = traceOf(frame, target.id);
-    const sampled = trace && spatialMotionPoint(trace, clamp((frame.progress - .08) / .64));
+    const sampled = trace && spatialMotionPoint(trace, pathTravel(frame.progress));
     const point = sampled ? projectSpatialPoint(sampled) : {
       x: start.x + (target.x - start.x) * frame.travel,
       y: start.y + (target.y - start.y) * frame.travel,
